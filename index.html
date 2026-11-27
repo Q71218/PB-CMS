@@ -59,8 +59,9 @@
           <button type="button" class="btn btn-ghost" onclick="copyVenueShareLink()">🔗 複製本館網址</button>
         </div>
 
-        <div class="nav-3">
+        <div class="nav-4">
           <button id="navEnroll" type="button" class="btn nav-btn active" onclick="switchAdminTab('enroll')">💰 報名排課</button>
+          <button id="navStudents" type="button" class="btn nav-btn" onclick="switchAdminTab('students')">👥 學員名冊</button>
           <button id="navAtt" type="button" class="btn nav-btn" onclick="switchAdminTab('att')">📋 現場點名</button>
           <button id="navCoach" type="button" class="btn nav-btn" onclick="switchAdminTab('coach')">🎾 新增教練</button>
         </div>
@@ -105,7 +106,6 @@
             </label>
           </div>
 
-          <!-- 方案快捷按鈕 -->
           <label>方案快捷選擇</label>
           <div class="chip-row">
             <button type="button" class="chip" onclick="applyPlan('單堂體驗', 1, 500)">單堂 $500</button>
@@ -152,7 +152,6 @@
             </div>
           </div>
 
-          <!-- 報名當下排定上課日期 -->
           <div class="box-panel">
             <h3>📅 排定上課日期</h3>
             <div class="grid-2">
@@ -190,7 +189,22 @@
           <button id="submitPayBtn" class="btn btn-ok" onclick="submitPayment()">確認報名入帳並排課</button>
         </div>
 
-        <!-- 1-B. 新增教練帳號 -->
+        <!-- 1-B. 館長專用：全部學員與聯絡方式（區分進行中 / 已結束） -->
+        <div id="adminStudentsTab" class="hidden">
+          <div class="seg-2">
+            <button id="stuFilterActiveBtn" type="button" class="btn seg-btn active" onclick="setStudentDirFilter('ACTIVE')">
+              🟢 進行中 (<span id="countActive">0</span>)
+            </button>
+            <button id="stuFilterEndedBtn" type="button" class="btn seg-btn" onclick="setStudentDirFilter('ENDED')">
+              ⚪ 已結束 (<span id="countEnded">0</span>)
+            </button>
+          </div>
+
+          <input id="stuSearchInput" type="text" placeholder="🔍 搜尋姓名、手機或班別..." oninput="renderStudentDirectory()" />
+          <div id="studentDirectoryList"></div>
+        </div>
+
+        <!-- 1-C. 新增教練帳號 -->
         <div id="adminCoachTab" class="hidden">
           <div class="grid-2">
             <div>
@@ -231,7 +245,6 @@
 
         <div id="rosterList"></div>
 
-        <!-- 現場臨時加插學員 -->
         <div class="walkin-row">
           <select id="walkinStudentSelect"></select>
           <button type="button" class="btn btn-ghost" onclick="addWalkinStudent()">＋ 臨時加人</button>

@@ -10,6 +10,7 @@ let state = {
   displayName: '',
   venueName: '',
   payMode: 'new',
+  stuDirFilter: 'ACTIVE', // 'ACTIVE' | 'ENDED'
   scheduledDates: [],
   schedules: [],
   allStudents: [],
@@ -174,12 +175,121 @@ function doLogout() {
 function switchAdminTab(tab) {
   hideMsg('appMsg');
   document.getElementById('navEnroll').classList.toggle('active', tab === 'enroll');
+  document.getElementById('navStudents').classList.toggle('active', tab === 'students');
   document.getElementById('navAtt').classList.toggle('active', tab === 'att');
   document.getElementById('navCoach').classList.toggle('active', tab === 'coach');
 
   document.getElementById('adminEnrollTab').classList.toggle('hidden', tab !== 'enroll');
+  document.getElementById('adminStudentsTab').classList.toggle('hidden', tab !== 'students');
   document.getElementById('attendanceView').classList.toggle('hidden', tab !== 'att');
   document.getElementById('adminCoachTab').classList.toggle('hidden', tab !== 'coach');
+
+  if (tab === 'students') {
+    renderStudentDirectory();
+  }
+}
+
+function isStudentEnded_(stu) {
+  const st = String(stu.status || 'ACTIVE').trim().toUpperCase();
+  const rem = Number(stu.remaining_lessons ?? 0);
+  return st === 'ENDED' || st === 'CLOSED' || rem <= 0;
+}
+
+function setStudentDirFilter(filter) {
+  state.stuDirFilter = filter;
+  document.getElementById('stuFilterActiveBtn').classList.toggle('active', filter === 'ACTIVE');
+  document.getElementById('stuFilterEndedBtn').classList.toggle('active', filter === 'ENDED');
+  renderStudentDirectory();
+}
+
+function renderStudentDirectory() {
+  const activeList = state.allStudents.filter(s => !isStudentEnded_(s));
+  const endedList = state.allStudents.filter(s => isStudentEnded_(s));
+
+  document.getElementById('countActive').textContent = activeList.length;
+  document.getElementById('countEnded').textContent = endedList.length;
+
+  const keyword = (document.getElementById('stuSearchInput').value || '').trim().toLowerCase();
+  const sourceList = state.stuDirFilter === 'ACTIVE' ? activeList : endedList;
+
+  const filtered = sourceList.filter(s => {
+    if (!keyword) return true;
+    const text = `${s.student_id || ''} ${s.name || ''} ${s.phone || ''} ${s.class_group || ''}`.toLowerCase();
+    return text.includes(keyword);
+  });
+
+  const box = document.getElementById('studentDirectoryList');
+  if (filtered.length === 0) {
+    box.innerHTML = `<div class="student-item muted">此分類目前沒有符合的學員資料</div>`;
+    return;
+  }
+
+  box.innerHTML = filtered.map(s => {
+    const sid = String(s.student_id || '');
+    const name = escapeHtml(s.name || sid);
+    const phone = String(s.phone || '').trim();
+    const group = escapeHtml(s.class_group || '未分班');
+    const purchased = Number(s.purchased_lessons ?? 0);
+    const attended = Number(s.attended_lessons ?? 0);
+    const remain = Number(s.remaining_lessons ?? 0);
+    const unpaid = Number(s.unpaid_amount ?? 0);
+    const ended = isStudentEnded_(s);
+
+    const tagClass = ended ? 'remain-ended' : (remain <= 1 ? 'remain-low' : '');
+    const nextActionStatus = ended ? 'ACTIVE' : 'ENDED';
+    const nextActionLabel = ended ? '恢復進行中' : '標記已結束';
+
+    return `
+      <div class="student-item">
+        <div class="student-head">
+          <div>
+            <div class="student-name">${name} <span class="muted">${escapeHtml(sid)}</span></div>
+            <div class="muted">${group}｜已上 ${attended} / 總購 ${purchased} 堂</div>
+          </div>
+          <div class="tag-wrap">
+            <div class="remain-tag ${tagClass}">剩 ${remain} 堂</div>
+            ${unpaid > 0 ? `<div class="unpaid-tag">待收 $${unpaid}</div>` : ''}
+          </div>
+        </div>
+        <div class="dir-actions">
+          ${phone
+            ? `<a class="phone-link" href="tel:${escapeHtml(phone)}">📞 ${escapeHtml(phone)}</a>`
+            : `<span class="muted">未留電話</span>`}
+          <div>
+            <button type="button" class="btn-sm" onclick="quickRenewStudent('${escapeHtml(sid)}')">＋ 續購</button>
+            <button type="button" class="btn-sm" onclick="changeStudentStatus('${escapeHtml(sid)}', '${nextActionStatus}')">${nextActionLabel}</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function quickRenewStudent(sid) {
+  switchAdminTab('enroll');
+  setPayMode('existing');
+  document.getElementById('payStudentSelect').value = sid;
+}
+
+async function changeStudentStatus(sid, nextStatus) {
+  hideMsg('appMsg');
+  try {
+    const data = await callApi(state.apiUrl, {
+      action: 'setStudentStatus',
+      venueCode: state.venueCode,
+      token: state.token,
+      payload: { studentId: sid, status: nextStatus }
+    });
+    if (!data.ok) {
+      showMsg('appMsg', data.message || '更新失敗', true);
+      return;
+    }
+    await loadDaySchedule();
+    renderStudentDirectory();
+    showMsg('appMsg', data.message, false);
+  } catch (err) {
+    showMsg('appMsg', '連線錯誤：' + err.message, true);
+  }
 }
 
 function setPayMode(mode) {
@@ -369,7 +479,6 @@ async function loadDaySchedule() {
     state.schedules = data.schedules || [];
     state.allStudents = data.allStudents || [];
 
-    // 同步更新下拉選單（續購與臨時加人）
     const stuOptions = state.allStudents.map(s => {
       const sid = escapeHtml(s.student_id);
       const name = escapeHtml(s.name);
@@ -379,6 +488,10 @@ async function loadDaySchedule() {
 
     document.getElementById('payStudentSelect').innerHTML = stuOptions || '<option value="">尚無學員</option>';
     document.getElementById('walkinStudentSelect').innerHTML = '<option value="">選擇臨時加插學員...</option>' + stuOptions;
+
+    if (state.role === 'Admin') {
+      renderStudentDirectory();
+    }
 
     const schSelect = document.getElementById('scheduleSelect');
     if (state.schedules.length === 0) {
@@ -414,7 +527,6 @@ function onSelectSchedule() {
 
   state.activeRoster.forEach(s => {
     const sid = String(s.student_id || '');
-    // 若學員已提前線上請假，預設狀態直接帶入 LEAVE
     state.attendanceMap[sid] = s.hasLeaveToday ? 'LEAVE' : 'PRESENT';
     state.noteMap[sid] = s.hasLeaveToday ? '已線上請假' : '';
   });
