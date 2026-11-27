@@ -3,881 +3,284 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>匹克球館點名、繳費與請假系統</title>
-  <style>
-    :root {
-      --bg: #f4f6f9;
-      --card: #ffffff;
-      --primary: #1b6ca8;
-      --primary-dark: #134e7a;
-      --ok: #1e8e3e;
-      --warn: #d93025;
-      --leave: #e37400;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --border: #e5e7eb;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding: 16px;
-    }
-    .container { max-width: 700px; margin: 0 auto; }
-    .card {
-      background: var(--card);
-      border-radius: 14px;
-      padding: 18px;
-      margin-bottom: 14px;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-    }
-    h1, h2, h3 { margin: 0 0 12px; }
-    h1 { font-size: 20px; }
-    h2 { font-size: 17px; }
-    h3 { font-size: 15px; }
-    label {
-      display: block;
-      font-size: 14px;
-      font-weight: 600;
-      margin-bottom: 6px;
-    }
-    input, select {
-      width: 100%;
-      padding: 11px 12px;
-      font-size: 16px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      margin-bottom: 12px;
-      background: #fff;
-    }
-    button {
-      cursor: pointer;
-      border: none;
-      border-radius: 10px;
-      font-size: 15px;
-      font-weight: 600;
-      padding: 12px 14px;
-      transition: opacity 0.15s;
-    }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-primary {
-      width: 100%;
-      background: var(--primary);
-      color: #fff;
-      font-size: 16px;
-      padding: 14px;
-    }
-    .btn-primary:hover { background: var(--primary-dark); }
-    .btn-ok {
-      width: 100%;
-      background: var(--ok);
-      color: #fff;
-      font-size: 16px;
-      padding: 14px;
-    }
-    .btn-logout {
-      background: #eef2f7;
-      color: var(--text);
-      padding: 8px 12px;
-      font-size: 13px;
-    }
-    .topbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .badge {
-      display: inline-block;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      background: #e0f2fe;
-      color: #0369a1;
-    }
-    .tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin: 12px 0 16px;
-    }
-    .tab-btn {
-      background: #eef2f7;
-      color: #374151;
-      padding: 11px;
-    }
-    .tab-btn.active {
-      background: var(--primary);
-      color: #fff;
-    }
-    .row-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-    @media (max-width: 480px) {
-      .row-grid { grid-template-columns: 1fr; }
-    }
-    .student-item {
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 12px;
-      background: #fafbfc;
-    }
-    .student-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .student-name { font-size: 17px; font-weight: 700; }
-    .tag-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
-    .remain-tag {
-      font-size: 13px;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 8px;
-      background: #dcfce7;
-      color: #166534;
-    }
-    .remain-low { background: #fee2e2; color: #991b1b; }
-    .unpaid-tag {
-      font-size: 12px;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 6px;
-      background: #fef3c7;
-      color: #92400e;
-    }
-    .status-group {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .status-btn {
-      padding: 11px 6px;
-      font-size: 14px;
-      background: #e5e7eb;
-      color: #374151;
-    }
-    .status-btn.active-PRESENT { background: var(--ok); color: #fff; }
-    .status-btn.active-LEAVE { background: var(--leave); color: #fff; }
-    .status-btn.active-ABSENT { background: var(--warn); color: #fff; }
-    .note-input {
-      width: 100%;
-      padding: 10px 12px;
-      font-size: 14px;
-      border: 1px solid #d1d5db;
-      border-radius: 8px;
-      margin-bottom: 0;
-      background: #ffffff;
-    }
-    .coach-note-box {
-      margin-top: 6px;
-      padding: 8px 10px;
-      background: #f0f9ff;
-      border-left: 3px solid var(--primary);
-      border-radius: 6px;
-      font-size: 13px;
-      color: #0c4a6e;
-    }
-    .rule-box {
-      padding: 10px 12px;
-      background: #fffbeb;
-      border: 1px solid #fde68a;
-      border-radius: 10px;
-      font-size: 13px;
-      color: #92400e;
-      margin-bottom: 12px;
-    }
-    .checkbox-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 12px;
-      font-size: 14px;
-      font-weight: 600;
-    }
-    .checkbox-row input { width: auto; margin: 0; }
-    .msg {
-      padding: 12px;
-      border-radius: 10px;
-      margin-top: 12px;
-      font-size: 14px;
-      line-height: 1.5;
-    }
-    .msg-ok { background: #dcfce7; color: #14532d; }
-    .msg-err { background: #fee2e2; color: #7f1d1d; }
-    .hidden { display: none; }
-    .muted { color: var(--muted); font-size: 13px; }
-  </style>
+  <title>匹克球館教學管理系統</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div class="container">
-    <!-- 登入卡片 -->
+    <!-- 統一登入畫面 -->
     <div id="loginCard" class="card">
-      <h1>🏓 匹克球館管理系統登入</h1>
-      <p class="muted">場館、教練、學員共用入口（依帳號權限自動切換畫面）</p>
+      <h1>🏓 匹克球館系統登入</h1>
 
-      <label for="apiUrlInput">後端 API 網址（GAS Web App）</label>
-      <input id="apiUrlInput" type="text" placeholder="https://script.google.com/macros/s/AKfycbwDMvl8S9aR_kjMpiYDK7ww610Fc58gnFtztDdvnPBvDlWq2gJlkuAXdD9rGy74k_IW/exec" />
+      <div id="apiConfigBox" class="hidden">
+        <label for="apiUrlInput">API 網址</label>
+        <input id="apiUrlInput" type="text" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
 
-      <label for="venueCodeInput">場館代碼</label>
-      <input id="venueCodeInput" type="text" value="PB_DEMO_01" placeholder="例如：PB_DEMO_01" />
+      <div id="venueInputGroup">
+        <label for="venueCodeInput">場館代碼</label>
+        <input id="venueCodeInput" type="text" value="PB_DEMO_01" />
+      </div>
+      <div id="venueParamTip" class="pill-ok hidden"></div>
 
-      <div class="row-grid">
+      <div class="grid-2">
         <div>
-          <label for="accountInput">帳號（學員可用手機或學號）</label>
-          <input id="accountInput" type="text" value="館長" placeholder="輸入帳號" />
+          <label for="accountInput">帳號</label>
+          <input id="accountInput" type="text" placeholder="帳號 / 手機" />
         </div>
         <div>
-          <label for="pinInput">密碼 / PIN 碼</label>
-          <input id="pinInput" type="password" value="8888" placeholder="輸入密碼或 PIN" />
+          <label for="pinInput">密碼 / PIN</label>
+          <input id="pinInput" type="password" placeholder="密碼或 PIN" />
         </div>
       </div>
 
-      <button id="loginBtn" class="btn-primary" onclick="doLogin()">登入系統</button>
+      <button id="loginBtn" class="btn btn-primary" onclick="doLogin()">登入</button>
+      <div class="text-right">
+        <button type="button" class="btn-link" onclick="toggleApiConfig()">連線設定</button>
+      </div>
       <div id="loginMsg" class="msg hidden"></div>
     </div>
 
-    <!-- 登入後主畫面 -->
+    <!-- 登入後主容器 -->
     <div id="appCard" class="card hidden">
       <div class="topbar">
         <div>
-          <h1 id="venueTitle" style="margin-bottom:4px;">場館名稱</h1>
+          <h1 id="venueTitle">場館名稱</h1>
           <span id="userBadge" class="badge">身分</span>
+          <span id="welcomeText" class="muted"></span>
         </div>
-        <button class="btn-logout" onclick="doLogout()">登出</button>
-      </div>
-      <p id="welcomeText" class="muted" style="margin-top:0;"></p>
-
-      <!-- 管理員專用功能切換分頁（教練登入時隱藏） -->
-      <div id="adminTabs" class="tabs hidden">
-        <button id="tabAttendanceBtn" type="button" class="tab-btn active" onclick="switchStaffTab('attendance')">📋 現場點名扣課</button>
-        <button id="tabPaymentBtn" type="button" class="tab-btn" onclick="switchStaffTab('payment')">💰 登記繳費 / 加購</button>
+        <button class="btn btn-ghost" onclick="doLogout()">登出</button>
       </div>
 
-      <!-- 1. 教練 / 管理員：現場點名扣課區 -->
-      <div id="coachSection" class="hidden">
-        <h2>現場點名、扣課與授課備註</h2>
-
-        <div class="row-grid">
-          <div>
-            <label for="classDateInput">上課日期</label>
-            <input id="classDateInput" type="date" />
-          </div>
-          <div>
-            <label for="classGroupInput">班別名稱</label>
-            <input id="classGroupInput" type="text" value="週六初階班" />
-          </div>
+      <!-- ================= 1. 場館管理員介面 (Admin) ================= -->
+      <div id="adminView" class="hidden">
+        <div class="share-row">
+          <span>專屬連結</span>
+          <button type="button" class="btn btn-ghost" onclick="copyVenueShareLink()">🔗 複製本館網址</button>
         </div>
 
-        <button class="btn-logout" style="margin-bottom:12px;" onclick="loadRoster()">🔄 重新載入學員名單</button>
-        <div id="rosterList">載入中...</div>
+        <div class="nav-3">
+          <button id="navEnroll" type="button" class="btn nav-btn active" onclick="switchAdminTab('enroll')">💰 報名排課</button>
+          <button id="navAtt" type="button" class="btn nav-btn" onclick="switchAdminTab('att')">📋 現場點名</button>
+          <button id="navCoach" type="button" class="btn nav-btn" onclick="switchAdminTab('coach')">🎾 新增教練</button>
+        </div>
 
-        <button id="submitAttBtn" class="btn-primary" style="margin-top:8px;" onclick="submitAttendance()">
-          確認送出點名並扣課
-        </button>
+        <!-- 1-A. 報名繳費 + 排定上課日期 -->
+        <div id="adminEnrollTab">
+          <div class="seg-2">
+            <button id="modeNewBtn" type="button" class="btn seg-btn active" onclick="setPayMode('new')">＋ 新學員報名</button>
+            <button id="modeExistBtn" type="button" class="btn seg-btn" onclick="setPayMode('existing')">↻ 舊學員續購</button>
+          </div>
+
+          <div id="existingStudentBox" class="hidden">
+            <label for="payStudentSelect">選擇學員</label>
+            <select id="payStudentSelect"></select>
+          </div>
+
+          <div id="newStudentBox">
+            <div class="grid-2">
+              <div>
+                <label for="newStuName">學員姓名 *</label>
+                <input id="newStuName" type="text" placeholder="姓名" />
+              </div>
+              <div>
+                <label for="newStuPhone">手機（登入帳號）</label>
+                <input id="newStuPhone" type="text" placeholder="09xxxxxxxx" />
+              </div>
+            </div>
+            <div class="grid-2">
+              <div>
+                <label for="newStuGroup">班別</label>
+                <input id="newStuGroup" type="text" value="週六初階班" />
+              </div>
+              <div>
+                <label for="newStuPin">預設 PIN 碼</label>
+                <input id="newStuPin" type="text" value="1234" />
+              </div>
+            </div>
+            <input id="newStuId" type="hidden" value="" />
+            <label class="check-line">
+              <input id="createLoginCheck" type="checkbox" checked />
+              同步開通學員登入帳號
+            </label>
+          </div>
+
+          <!-- 方案快捷按鈕 -->
+          <label>方案快捷選擇</label>
+          <div class="chip-row">
+            <button type="button" class="chip" onclick="applyPlan('單堂體驗', 1, 500)">單堂 $500</button>
+            <button type="button" class="chip" onclick="applyPlan('4堂期課', 4, 2200)">4堂 $2,200</button>
+            <button type="button" class="chip" onclick="applyPlan('8堂期課', 8, 4000)">8堂 $4,000</button>
+            <button type="button" class="chip" onclick="applyPlan('一對一私教', 1, 1200)">私教 $1,200</button>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label for="payPlanInput">方案名稱</label>
+              <input id="payPlanInput" type="text" value="8堂期課" />
+            </div>
+            <div>
+              <label for="payAddLessons">堂數 *</label>
+              <input id="payAddLessons" type="number" min="1" value="8" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label for="payAmountDue">應收金額</label>
+              <input id="payAmountDue" type="number" min="0" value="4000" />
+            </div>
+            <div>
+              <label for="payAmountPaid">實收金額</label>
+              <input id="payAmountPaid" type="number" min="0" value="4000" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label for="payMethodSelect">收款方式</label>
+              <select id="payMethodSelect">
+                <option value="現金">現金</option>
+                <option value="轉帳">轉帳</option>
+                <option value="LINE Pay">LINE Pay</option>
+                <option value="未收款">未收款（記欠費）</option>
+              </select>
+            </div>
+            <div>
+              <label for="payNoteInput">備註</label>
+              <input id="payNoteInput" type="text" placeholder="選填" />
+            </div>
+          </div>
+
+          <!-- 報名當下排定上課日期 -->
+          <div class="box-panel">
+            <h3>📅 排定上課日期</h3>
+            <div class="grid-2">
+              <div>
+                <label for="schStartDate">首堂日期</label>
+                <input id="schStartDate" type="date" />
+              </div>
+              <div>
+                <label for="schTimeSlot">上課時段</label>
+                <input id="schTimeSlot" type="text" value="10:00" placeholder="例如 10:00" />
+              </div>
+            </div>
+
+            <label>每週上課日（可複選）</label>
+            <div class="week-row" id="weekdayChips">
+              <button type="button" class="chip" data-day="1" onclick="toggleWeekday(this)">一</button>
+              <button type="button" class="chip" data-day="2" onclick="toggleWeekday(this)">二</button>
+              <button type="button" class="chip" data-day="3" onclick="toggleWeekday(this)">三</button>
+              <button type="button" class="chip" data-day="4" onclick="toggleWeekday(this)">四</button>
+              <button type="button" class="chip" data-day="5" onclick="toggleWeekday(this)">五</button>
+              <button type="button" class="chip active" data-day="6" onclick="toggleWeekday(this)">六</button>
+              <button type="button" class="chip" data-day="0" onclick="toggleWeekday(this)">日</button>
+            </div>
+
+            <button type="button" class="btn btn-sub" onclick="generateScheduleDates()">⚡ 依堂數自動產生日期</button>
+
+            <div class="add-date-row">
+              <input id="singleAddDate" type="date" />
+              <button type="button" class="btn btn-ghost" onclick="addSingleScheduleDate()">＋ 單日加入</button>
+            </div>
+
+            <div id="scheduledDateTags" class="date-tags"></div>
+          </div>
+
+          <button id="submitPayBtn" class="btn btn-ok" onclick="submitPayment()">確認報名入帳並排課</button>
+        </div>
+
+        <!-- 1-B. 新增教練帳號 -->
+        <div id="adminCoachTab" class="hidden">
+          <div class="grid-2">
+            <div>
+              <label for="coachAccInput">教練登入帳號 *</label>
+              <input id="coachAccInput" type="text" placeholder="例如：王教練" />
+            </div>
+            <div>
+              <label for="coachPinInput">登入 PIN 碼 *</label>
+              <input id="coachPinInput" type="text" value="6666" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label for="coachNameInput">顯示名稱</label>
+              <input id="coachNameInput" type="text" placeholder="留空同帳號" />
+            </div>
+            <div>
+              <label for="coachClassesInput">負責班別</label>
+              <input id="coachClassesInput" type="text" value="ALL" />
+            </div>
+          </div>
+          <button id="createCoachBtn" class="btn btn-primary" onclick="createCoachAccount()">建立教練帳號</button>
+        </div>
       </div>
 
-      <!-- 2. 場館管理員專用：登記繳費 / 購課加堂區 -->
-      <div id="paymentSection" class="hidden">
-        <h2>場館登記繳費 / 學員購課加堂</h2>
-
-        <label for="payModeSelect">購課對象</label>
-        <select id="payModeSelect" onchange="togglePayStudentMode()">
-          <option value="existing">既有學員續購 / 加堂</option>
-          <option value="new">新學員建檔 + 購課</option>
-        </select>
-
-        <!-- 既有學員選單 -->
-        <div id="existingStudentBox">
-          <label for="payStudentSelect">選擇學員</label>
-          <select id="payStudentSelect"></select>
-        </div>
-
-        <!-- 新學員建檔欄位 -->
-        <div id="newStudentBox" class="hidden">
-          <div class="row-grid">
-            <div>
-              <label for="newStuName">新學員姓名 *</label>
-              <input id="newStuName" type="text" placeholder="例如：陳小華" />
-            </div>
-            <div>
-              <label for="newStuPhone">手機號碼（可當登入帳號）</label>
-              <input id="newStuPhone" type="text" placeholder="例如：0912345678" />
-            </div>
+      <!-- ================= 2. 教練 / 管理員共用：當天排課點名板 ================= -->
+      <div id="attendanceView" class="hidden">
+        <div class="grid-2">
+          <div>
+            <label for="attDateInput">上課日期</label>
+            <input id="attDateInput" type="date" onchange="loadDaySchedule()" />
           </div>
-          <div class="row-grid">
-            <div>
-              <label for="newStuId">自訂學號（留空自動編號）</label>
-              <input id="newStuId" type="text" placeholder="例如：S002" />
-            </div>
-            <div>
-              <label for="newStuGroup">班別</label>
-              <input id="newStuGroup" type="text" value="週六初階班" />
-            </div>
-          </div>
-          <label class="checkbox-row">
-            <input id="createLoginCheck" type="checkbox" checked onchange="toggleNewLoginPin()" />
-            同時開通學員自助查詢與請假登入帳號
-          </label>
-          <div id="newLoginPinBox">
-            <label for="newStuPin">學員預設登入 PIN 碼</label>
-            <input id="newStuPin" type="text" value="1234" />
+          <div>
+            <label for="scheduleSelect">當天排課場次</label>
+            <select id="scheduleSelect" onchange="onSelectSchedule()"></select>
           </div>
         </div>
 
-        <div class="row-grid">
-          <div>
-            <label for="payPlanInput">購買方案名稱</label>
-            <input id="payPlanInput" type="text" value="8堂期課方案" />
-          </div>
-          <div>
-            <label for="payAddLessons">加購堂數 *</label>
-            <input id="payAddLessons" type="number" min="1" value="8" />
-          </div>
+        <div id="rosterList"></div>
+
+        <!-- 現場臨時加插學員 -->
+        <div class="walkin-row">
+          <select id="walkinStudentSelect"></select>
+          <button type="button" class="btn btn-ghost" onclick="addWalkinStudent()">＋ 臨時加人</button>
         </div>
 
-        <div class="row-grid">
-          <div>
-            <label for="payAmountDue">應收金額（元）</label>
-            <input id="payAmountDue" type="number" min="0" value="4000" />
-          </div>
-          <div>
-            <label for="payAmountPaid">實收金額（元，未收填 0）</label>
-            <input id="payAmountPaid" type="number" min="0" value="4000" />
-          </div>
-        </div>
-
-        <div class="row-grid">
-          <div>
-            <label for="payMethodSelect">收款方式</label>
-            <select id="payMethodSelect">
-              <option value="現金">現金</option>
-              <option value="轉帳">銀行轉帳</option>
-              <option value="LINE Pay">LINE Pay</option>
-              <option value="尚未收款">尚未收款（記欠費）</option>
-            </select>
-          </div>
-          <div>
-            <label for="payNoteInput">帳務備註（選填）</label>
-            <input id="payNoteInput" type="text" placeholder="例如：帳號末五碼 12345" />
-          </div>
-        </div>
-
-        <button id="submitPayBtn" class="btn-ok" onclick="submitPayment()">確認登記繳費並入帳堂數</button>
+        <button id="submitAttBtn" class="btn btn-primary" onclick="submitAttendance()">確認送出點名扣課</button>
       </div>
 
-      <!-- 3. 學員專用：個人堂數與自助請假區 -->
-      <div id="studentSection" class="hidden">
-        <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
-        <h2>我的剩餘堂數與帳務</h2>
-        <div id="studentSummaryBox">載入中...</div>
+      <!-- ================= 3. 學員個人介面 (Student) ================= -->
+      <div id="studentView" class="hidden">
+        <div id="studentSummaryBox" class="hero-box"></div>
 
-        <div class="student-item" style="background:#fff;margin-top:14px;">
-          <h3>📅 學員自助請假</h3>
-          <div id="leaveRuleTip" class="rule-box">請假規定載入中...</div>
+        <div class="nav-2">
+          <button id="stuTabLeave" type="button" class="btn nav-btn active" onclick="switchStudentTab('leave')">📅 我要請假</button>
+          <button id="stuTabLog" type="button" class="btn nav-btn" onclick="switchStudentTab('log')">📖 上課紀錄</button>
+        </div>
 
-          <div class="row-grid">
+        <div id="studentLeaveTab">
+          <div id="leaveRuleTip" class="pill-warn"></div>
+          <div class="grid-2">
             <div>
-              <label for="leaveDateInput">請假上課日期</label>
+              <label for="leaveDateInput">請假日期</label>
               <input id="leaveDateInput" type="date" />
             </div>
             <div>
-              <label for="leaveTimeInput">課程開始時間</label>
+              <label for="leaveTimeInput">開課時間</label>
               <input id="leaveTimeInput" type="time" value="10:00" />
             </div>
           </div>
 
-          <label for="leaveReasonInput">請假原因（選填）</label>
-          <input id="leaveReasonInput" type="text" placeholder="例如：出差、身體不適、家庭聚會" />
+          <div class="chip-row">
+            <button type="button" class="chip" onclick="setLeaveReason('出差加班')">出差加班</button>
+            <button type="button" class="chip" onclick="setLeaveReason('身體不適')">身體不適</button>
+            <button type="button" class="chip" onclick="setLeaveReason('家庭聚會')">家庭聚會</button>
+          </div>
+          <input id="leaveReasonInput" type="text" placeholder="請假原因（選填）" />
 
-          <button id="submitLeaveBtn" class="btn-primary" onclick="submitLeaveRequest()">送出請假申請（不扣堂）</button>
+          <button id="submitLeaveBtn" class="btn btn-primary" onclick="submitLeaveRequest()">送出請假（不扣堂）</button>
         </div>
 
-        <h3 style="margin-top:16px;">上課與請假歷史紀錄</h3>
-        <div id="studentRecordsBox"></div>
+        <div id="studentLogTab" class="hidden">
+          <div id="studentRecordsBox"></div>
+        </div>
       </div>
 
       <div id="appMsg" class="msg hidden"></div>
     </div>
   </div>
 
-  <script>
-    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwDMvl8S9aR_kjMpiYDK7ww610Fc58gnFtztDdvnPBvDlWq2gJlkuAXdD9rGy74k_IW/exec';
-
-    let state = {
-      apiUrl: '',
-      venueCode: '',
-      token: '',
-      role: '',
-      displayName: '',
-      venueName: '',
-      students: [],
-      attendanceMap: {},
-      noteMap: {}
-    };
-
-    window.addEventListener('DOMContentLoaded', function() {
-      const savedUrl = localStorage.getItem('pb_api_url') || (DEFAULT_API_URL.startsWith('http') ? DEFAULT_API_URL : '');
-      document.getElementById('apiUrlInput').value = savedUrl;
-
-      const todayStr = getLocalDateStr(0);
-      const tomorrowStr = getLocalDateStr(1);
-      document.getElementById('classDateInput').value = todayStr;
-      document.getElementById('leaveDateInput').value = tomorrowStr;
-    });
-
-    function getLocalDateStr(addDays) {
-      const d = new Date(Date.now() + addDays * 86400000);
-      const yyyy = d.getFullYear();
-      const mm = String(d.getMonth() + 1).padStart(2, '0');
-      const dd = String(d.getDate()).padStart(2, '0');
-      return `${yyyy}-${mm}-${dd}`;
-    }
-
-    function showMsg(elId, text, isError) {
-      const el = document.getElementById(elId);
-      el.textContent = text;
-      el.className = 'msg ' + (isError ? 'msg-err' : 'msg-ok');
-      el.classList.remove('hidden');
-    }
-
-    function hideMsg(elId) {
-      document.getElementById(elId).classList.add('hidden');
-    }
-
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    async function callApi(apiUrl, bodyObj) {
-      const res = await fetch(apiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(bodyObj)
-      });
-      return await res.json();
-    }
-
-    async function doLogin() {
-      hideMsg('loginMsg');
-      const apiUrl = document.getElementById('apiUrlInput').value.trim();
-      const venueCode = document.getElementById('venueCodeInput').value.trim().toUpperCase();
-      const account = document.getElementById('accountInput').value.trim();
-      const pin = document.getElementById('pinInput').value.trim();
-
-      if (!apiUrl || !apiUrl.startsWith('http')) {
-        showMsg('loginMsg', '請先填入正確的 GAS API 網址（以 https:// 開頭）', true);
-        return;
-      }
-      if (!venueCode || !account || !pin) {
-        showMsg('loginMsg', '請完整填寫場館代碼、帳號與密碼/PIN碼', true);
-        return;
-      }
-
-      const btn = document.getElementById('loginBtn');
-      btn.disabled = true;
-      btn.textContent = '登入驗證中...';
-
-      try {
-        const data = await callApi(apiUrl, {
-          action: 'login',
-          venueCode: venueCode,
-          payload: { account: account, pin: pin }
-        });
-
-        if (!data.ok) {
-          showMsg('loginMsg', data.message || '登入失敗', true);
-          return;
-        }
-
-        localStorage.setItem('pb_api_url', apiUrl);
-        state.apiUrl = apiUrl;
-        state.venueCode = data.venueCode;
-        state.token = data.token;
-        state.role = data.user.role;
-        state.displayName = data.user.displayName;
-        state.venueName = data.venueName || data.venueCode;
-
-        document.getElementById('loginCard').classList.add('hidden');
-        document.getElementById('appCard').classList.remove('hidden');
-        document.getElementById('venueTitle').textContent = state.venueName;
-        document.getElementById('userBadge').textContent = `${state.role}｜${state.venueCode}`;
-        document.getElementById('welcomeText').textContent = `您好，${state.displayName}`;
-
-        if (state.role === 'Admin') {
-          document.getElementById('adminTabs').classList.remove('hidden');
-          document.getElementById('studentSection').classList.add('hidden');
-          switchStaffTab('attendance');
-          await loadRoster();
-        } else if (state.role === 'Coach') {
-          document.getElementById('adminTabs').classList.add('hidden');
-          document.getElementById('paymentSection').classList.add('hidden');
-          document.getElementById('studentSection').classList.add('hidden');
-          document.getElementById('coachSection').classList.remove('hidden');
-          await loadRoster();
-        } else {
-          document.getElementById('adminTabs').classList.add('hidden');
-          document.getElementById('coachSection').classList.add('hidden');
-          document.getElementById('paymentSection').classList.add('hidden');
-          document.getElementById('studentSection').classList.remove('hidden');
-          await loadStudentStatus();
-        }
-      } catch (err) {
-        showMsg('loginMsg', '連線發生錯誤：' + err.message, true);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '登入系統';
-      }
-    }
-
-    function doLogout() {
-      state.token = '';
-      state.role = '';
-      hideMsg('appMsg');
-      document.getElementById('appCard').classList.add('hidden');
-      document.getElementById('loginCard').classList.remove('hidden');
-    }
-
-    function switchStaffTab(tabName) {
-      hideMsg('appMsg');
-      const isAtt = tabName === 'attendance';
-      document.getElementById('tabAttendanceBtn').classList.toggle('active', isAtt);
-      document.getElementById('tabPaymentBtn').classList.toggle('active', !isAtt);
-      document.getElementById('coachSection').classList.toggle('hidden', !isAtt);
-      document.getElementById('paymentSection').classList.toggle('hidden', isAtt);
-    }
-
-    function togglePayStudentMode() {
-      const mode = document.getElementById('payModeSelect').value;
-      document.getElementById('existingStudentBox').classList.toggle('hidden', mode !== 'existing');
-      document.getElementById('newStudentBox').classList.toggle('hidden', mode !== 'new');
-    }
-
-    function toggleNewLoginPin() {
-      const checked = document.getElementById('createLoginCheck').checked;
-      document.getElementById('newLoginPinBox').classList.toggle('hidden', !checked);
-    }
-
-    async function loadRoster() {
-      hideMsg('appMsg');
-      const listEl = document.getElementById('rosterList');
-      listEl.innerHTML = '正在讀取學員名單...';
-
-      try {
-        const data = await callApi(state.apiUrl, {
-          action: 'getRoster',
-          venueCode: state.venueCode,
-          token: state.token
-        });
-
-        if (!data.ok) {
-          listEl.innerHTML = '';
-          showMsg('appMsg', data.message || '讀取名單失敗', true);
-          return;
-        }
-
-        state.students = data.students || [];
-        state.attendanceMap = {};
-        state.noteMap = {};
-
-        // 同步更新繳費頁的既有學員下拉選單
-        const selectEl = document.getElementById('payStudentSelect');
-        if (state.students.length === 0) {
-          listEl.innerHTML = '<p class="muted">目前尚無學員資料，管理員可切到「登記繳費 / 加購」建立第一位學員。</p>';
-          selectEl.innerHTML = '<option value="">（尚無既有學員，請改選「新學員建檔」）</option>';
-          return;
-        }
-
-        selectEl.innerHTML = state.students.map(s => {
-          const sid = escapeHtml(s.student_id);
-          const name = escapeHtml(s.name);
-          const rem = Number(s.remaining_lessons ?? 0);
-          return `<option value="${sid}">${name} (${sid}) - 目前剩餘 ${rem} 堂</option>`;
-        }).join('');
-
-        state.students.forEach(s => {
-          const sid = String(s.student_id || '');
-          if (sid) {
-            state.attendanceMap[sid] = 'PRESENT';
-            state.noteMap[sid] = '';
-          }
-        });
-
-        renderRoster();
-      } catch (err) {
-        listEl.innerHTML = '';
-        showMsg('appMsg', '讀取名單錯誤：' + err.message, true);
-      }
-    }
-
-    function setAttendanceStatus(sid, status) {
-      state.attendanceMap[sid] = status;
-      renderRoster();
-    }
-
-    function setStudentNote(sid, value) {
-      state.noteMap[sid] = value;
-    }
-
-    function renderRoster() {
-      const listEl = document.getElementById('rosterList');
-      listEl.innerHTML = state.students.map(s => {
-        const sid = String(s.student_id || '');
-        const name = escapeHtml(s.name || '未命名');
-        const group = escapeHtml(s.class_group || '');
-        const remain = Number(s.remaining_lessons ?? 0);
-        const unpaid = Number(s.unpaid_amount ?? 0);
-        const curStatus = state.attendanceMap[sid] || 'PRESENT';
-        const curNote = escapeHtml(state.noteMap[sid] || '');
-        const lowClass = remain <= 1 ? 'remain-low' : '';
-
-        return `
-          <div class="student-item">
-            <div class="student-head">
-              <div>
-                <div class="student-name">${name} <span class="muted">(${escapeHtml(sid)})</span></div>
-                <div class="muted">${group}</div>
-              </div>
-              <div class="tag-wrap">
-                <div class="remain-tag ${lowClass}">剩餘 ${remain} 堂</div>
-                ${unpaid > 0 ? `<div class="unpaid-tag">待收款 $${unpaid}</div>` : ''}
-              </div>
-            </div>
-            <div class="status-group">
-              <button type="button" class="status-btn ${curStatus === 'PRESENT' ? 'active-PRESENT' : ''}"
-                onclick="setAttendanceStatus('${sid}', 'PRESENT')">出席 (-1)</button>
-              <button type="button" class="status-btn ${curStatus === 'LEAVE' ? 'active-LEAVE' : ''}"
-                onclick="setAttendanceStatus('${sid}', 'LEAVE')">請假 (0)</button>
-              <button type="button" class="status-btn ${curStatus === 'ABSENT' ? 'active-ABSENT' : ''}"
-                onclick="setAttendanceStatus('${sid}', 'ABSENT')">曠課 (-1)</button>
-            </div>
-            <input
-              type="text"
-              class="note-input"
-              placeholder="📝 授課備註（選填，例如：正手截擊穩定度提升）"
-              value="${curNote}"
-              oninput="setStudentNote('${sid}', this.value)"
-            />
-          </div>
-        `;
-      }).join('');
-    }
-
-    async function submitAttendance() {
-      hideMsg('appMsg');
-      const classDate = document.getElementById('classDateInput').value;
-      const classGroup = document.getElementById('classGroupInput').value.trim() || '一般課程';
-
-      if (!classDate || state.students.length === 0) {
-        showMsg('appMsg', '請確認上課日期與學員名單', true);
-        return;
-      }
-
-      const records = state.students.map(s => {
-        const sid = String(s.student_id || '');
-        return {
-          studentId: sid,
-          status: state.attendanceMap[sid] || 'PRESENT',
-          note: (state.noteMap[sid] || '').trim()
-        };
-      });
-
-      const btn = document.getElementById('submitAttBtn');
-      btn.disabled = true;
-      btn.textContent = '送出扣課與備註中...';
-
-      try {
-        const data = await callApi(state.apiUrl, {
-          action: 'submitAttendance',
-          venueCode: state.venueCode,
-          token: state.token,
-          payload: {
-            classDate: classDate,
-            classGroup: classGroup,
-            records: records
-          }
-        });
-
-        if (!data.ok) {
-          showMsg('appMsg', data.message || '送出失敗', true);
-          return;
-        }
-
-        showMsg('appMsg', data.message, false);
-        await loadRoster();
-      } catch (err) {
-        showMsg('appMsg', '送出點名錯誤：' + err.message, true);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '確認送出點名並扣課';
-      }
-    }
-
-    async function submitPayment() {
-      hideMsg('appMsg');
-      const isNewStudent = document.getElementById('payModeSelect').value === 'new';
-
-      const payload = {
-        isNewStudent: isNewStudent,
-        studentId: isNewStudent
-          ? document.getElementById('newStuId').value.trim()
-          : document.getElementById('payStudentSelect').value,
-        studentName: document.getElementById('newStuName').value.trim(),
-        phone: document.getElementById('newStuPhone').value.trim(),
-        classGroup: document.getElementById('newStuGroup').value.trim(),
-        createLogin: document.getElementById('createLoginCheck').checked,
-        studentPin: document.getElementById('newStuPin').value.trim(),
-        planName: document.getElementById('payPlanInput').value.trim(),
-        addLessons: Number(document.getElementById('payAddLessons').value || 0),
-        amountDue: Number(document.getElementById('payAmountDue').value || 0),
-        amountPaid: Number(document.getElementById('payAmountPaid').value || 0),
-        paymentMethod: document.getElementById('payMethodSelect').value,
-        note: document.getElementById('payNoteInput').value.trim()
-      };
-
-      const btn = document.getElementById('submitPayBtn');
-      btn.disabled = true;
-      btn.textContent = '入帳處理中...';
-
-      try {
-        const data = await callApi(state.apiUrl, {
-          action: 'recordPayment',
-          venueCode: state.venueCode,
-          token: state.token,
-          payload: payload
-        });
-
-        if (!data.ok) {
-          showMsg('appMsg', data.message || '登記失敗', true);
-          return;
-        }
-
-        // 清空新學員欄位避免誤重複送出
-        document.getElementById('newStuName').value = '';
-        document.getElementById('newStuPhone').value = '';
-        document.getElementById('newStuId').value = '';
-        document.getElementById('payNoteInput').value = '';
-
-        await loadRoster();
-        showMsg('appMsg', data.message, false);
-      } catch (err) {
-        showMsg('appMsg', '登記繳費錯誤：' + err.message, true);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '確認登記繳費並入帳堂數';
-      }
-    }
-
-    async function loadStudentStatus() {
-      hideMsg('appMsg');
-      const sumEl = document.getElementById('studentSummaryBox');
-      const recEl = document.getElementById('studentRecordsBox');
-      sumEl.innerHTML = '正在查詢您的堂數...';
-
-      try {
-        const data = await callApi(state.apiUrl, {
-          action: 'getMyStatus',
-          venueCode: state.venueCode,
-          token: state.token
-        });
-
-        if (!data.ok) {
-          sumEl.innerHTML = '';
-          showMsg('appMsg', data.message || '查詢失敗', true);
-          return;
-        }
-
-        const cutoff = data.cutoffHours ?? 12;
-        document.getElementById('leaveRuleTip').textContent =
-          `⚠️ 自助請假限制：請最晚於「開課前 ${cutoff} 小時」送出申請（不扣堂數）；超過時間請直接聯繫場館或教練。`;
-
-        const stu = data.student;
-        if (!stu) {
-          sumEl.innerHTML = '<p class="muted">找不到對應的學員資料，請聯繫場館管理員。</p>';
-          return;
-        }
-
-        const unpaid = Number(stu.unpaid_amount ?? 0);
-        sumEl.innerHTML = `
-          <div class="student-item">
-            <div class="student-name">${escapeHtml(stu.name)}（${escapeHtml(stu.class_group || '')}）</div>
-            <p style="margin:8px 0 0;">
-              總購買：<b>${stu.purchased_lessons ?? 0}</b> 堂 ｜
-              已上課：<b>${stu.attended_lessons ?? 0}</b> 堂 ｜
-              剩餘堂數：<b style="color:#166534;font-size:18px;">${stu.remaining_lessons ?? 0}</b> 堂
-            </p>
-            ${unpaid > 0 ? `<p style="margin:6px 0 0;color:#b45309;font-weight:700;">尚有待繳金額：$${unpaid} 元</p>` : ''}
-          </div>
-        `;
-
-        recEl.innerHTML = (data.records || []).map(r => `
-          <div class="student-item" style="padding:10px;">
-            <div>${escapeHtml(r.class_date)} ${escapeHtml(r.time_slot || '')}｜${escapeHtml(r.class_group)}｜狀態：<b>${escapeHtml(r.status)}</b>（扣 ${r.deduct_lessons} 堂）</div>
-            ${r.coach_note ? `<div class="coach-note-box">備註：${escapeHtml(r.coach_note)}</div>` : ''}
-          </div>
-        `).join('') || '<p class="muted">尚無上課或請假紀錄</p>';
-      } catch (err) {
-        sumEl.innerHTML = '';
-        showMsg('appMsg', '查詢錯誤：' + err.message, true);
-      }
-    }
-
-    async function submitLeaveRequest() {
-      hideMsg('appMsg');
-      const classDate = document.getElementById('leaveDateInput').value;
-      const classTime = document.getElementById('leaveTimeInput').value;
-      const reason = document.getElementById('leaveReasonInput').value.trim();
-
-      if (!classDate || !classTime) {
-        showMsg('appMsg', '請選擇要請假的日期與時間', true);
-        return;
-      }
-
-      const btn = document.getElementById('submitLeaveBtn');
-      btn.disabled = true;
-      btn.textContent = '送出請假中...';
-
-      try {
-        const data = await callApi(state.apiUrl, {
-          action: 'submitLeaveRequest',
-          venueCode: state.venueCode,
-          token: state.token,
-          payload: {
-            classDate: classDate,
-            classTime: classTime,
-            reason: reason
-          }
-        });
-
-        if (!data.ok) {
-          showMsg('appMsg', data.message || '請假申請未通過', true);
-          return;
-        }
-
-        document.getElementById('leaveReasonInput').value = '';
-        await loadStudentStatus();
-        showMsg('appMsg', data.message, false);
-      } catch (err) {
-        showMsg('appMsg', '請假送出錯誤：' + err.message, true);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '送出請假申請（不扣堂）';
-      }
-    }
-  </script>
+  <script src="app.js"></script>
 </body>
 </html>
