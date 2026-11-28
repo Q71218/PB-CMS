@@ -54,7 +54,7 @@
             <span>💰 學員報名與購課入帳</span>
           </div>
 
-          <!-- 第一層：身分與課程方案（含自由填入） -->
+          <!-- 第一層：身分與課程方案（4 組預設課程 + 1 自由課，同一列） -->
           <div class="drawer-card">
             <div class="seg-2">
               <button id="modeNewBtn" type="button" class="btn seg-btn active" onclick="setPayMode('new')">＋ 新學員</button>
@@ -78,22 +78,18 @@
             </div>
 
             <div class="drawer-divider">選擇課程（由「⚙️ 設定」管理預設課程）</div>
-
             <div id="enrollPlanGrid" class="plan-grid"></div>
-            <button id="customPlanBtn" type="button" class="btn-custom" onclick="selectCustomPlan()">
-           ✏️ 自由填入
-            </button>
           </div>
 
           <!-- 第二層抽屜：選定課程費用與收款資訊 -->
           <button type="button" class="drawer-trigger" onclick="toggleSection('feeDetailDrawer')">
             <span>💳 選定課程費用與收款資訊</span>
-            <span id="feeSummaryBadge" class="drawer-meta">8堂 · $4,000 · 現金 ▼</span>
+            <span id="feeSummaryBadge" class="drawer-meta">8堂 · $4000 · 現金 ▼</span>
           </button>
 
           <div id="feeDetailDrawer" class="drawer-body hidden">
             <div class="grid-2">
-              <input id="payPlanInput" type="text" value="8堂期課" placeholder="課程名稱" oninput="updateFeeSummaryBadge()" />
+              <input id="payPlanInput" type="text" value="8堂" placeholder="課程名稱" oninput="updateFeeSummaryBadge()" />
               <input id="payAddLessons" type="number" min="1" value="8" placeholder="堂數" oninput="updateFeeSummaryBadge()" />
             </div>
 
@@ -247,7 +243,7 @@
           <div id="coachListBox"></div>
         </div>
 
-        <!-- 1-D. ⚙️ 設定（預設課程管理 ＋ 專屬連結 ＋ API 連線） -->
+        <!-- 1-D. ⚙️ 設定 -->
         <div id="adminSysTab" class="tab-panel panel-sys hidden">
           <div class="section-banner banner-sys">
             <span>⚙️ 場館與系統設定</span>

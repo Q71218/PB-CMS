@@ -112,21 +112,6 @@ input:focus, select:focus {
   box-shadow: 0 4px 12px rgba(22, 163, 74, 0.22);
 }
 .btn-sub { width: 100%; background: #e0f2fe; color: #0369a1; margin-bottom: 8px; padding: 10px; font-size: 13px; }
-.btn-custom {
-  width: 100%;
-  margin-top: 6px;
-  background: #f8fafc;
-  color: #334155;
-  border: 1px dashed #94a3b8;
-  padding: 9px 10px;
-  font-size: 13px;
-}
-.btn-custom.active {
-  background: #fef3c7;
-  color: #92400e;
-  border-style: solid;
-  border-color: #f59e0b;
-}
 .btn-ghost { background: #f1f5f9; color: var(--text); padding: 8px 11px; font-size: 12px; white-space: nowrap; }
 .btn-xs { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
 .btn-sm {
@@ -232,13 +217,13 @@ input:focus, select:focus {
 .seg-btn.active { background: var(--primary); color: #fff; }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
+/* 5 顆同一列等寬按鈕（4組預設課程 + 1自由課） */
 .plan-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 5px;
-  margin-bottom: 6px;
+  margin-bottom: 2px;
 }
-
 .plan-btn {
   display: flex;
   flex-direction: column;
@@ -248,12 +233,13 @@ input:focus, select:focus {
   background: #f8fafc;
   border: 1px solid #cbd5e1;
   border-radius: 11px;
-  padding: 8px 4px;
+  padding: 9px 3px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 800;
   color: var(--navy);
   cursor: pointer;
   min-width: 0;
+  line-height: 1.3;
 }
 .plan-btn span {
   width: 100%;
@@ -272,26 +258,21 @@ input:focus, select:focus {
   border-color: var(--court);
   box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.16);
 }
-.btn-custom {
-  width: 100%;
-  margin-top: 4px;
-  background: #f8fafc;
+.plan-btn.custom-btn {
+  border-style: dashed;
+  border-color: #94a3b8;
   color: #334155;
-  border: 1px dashed #94a3b8;
-  padding: 8px 10px;
-  font-size: 12px;
-  border-radius: 10px;
-  cursor: pointer;
-  font-weight: 700;
 }
-.btn-custom.active {
+.plan-btn.custom-btn strong {
+  color: #b45309;
+}
+.plan-btn.custom-btn.active {
   background: #fef3c7;
-  color: #92400e;
   border-style: solid;
   border-color: #f59e0b;
+  color: #92400e;
 }
 
-/* 設定頁課程編輯列 */
 .plan-edit-row {
   display: grid;
   grid-template-columns: 1.4fr 0.7fr 0.9fr auto;

@@ -1,10 +1,10 @@
 const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwDMvl8S9aR_kjMpiYDK7ww610Fc58gnFtztDdvnPBvDlWq2gJlkuAXdD9rGy74k_IW/exec';
 
 const DEFAULT_COURSE_PLANS = [
-  { name: '單堂體驗', lessons: 1, price: 500 },
-  { name: '4堂期課', lessons: 4, price: 2200 },
-  { name: '8堂期課', lessons: 8, price: 4000 },
-  { name: '一對一私教', lessons: 1, price: 1200 }
+  { name: '單堂', lessons: 1, price: 500 },
+  { name: '4堂', lessons: 4, price: 2200 },
+  { name: '8堂', lessons: 8, price: 4000 },
+  { name: '1VS1', lessons: 1, price: 1200 }
 ];
 
 const QUICK_NOTES = ['正手穩定', '反拍進步', '截擊加強', '發球過淺', '步伐積極'];
@@ -238,7 +238,7 @@ function switchAdminTab(tab) {
   if (tab === 'sys') renderSettingsPlanEditor();
 }
 
-// ================= 預設課程管理（4 組預設課程 ＋ 1 顆自由課同列） =================
+// ================= 預設課程管理（單堂 / 4堂 / 8堂 / 1VS1 + 自由課 同列） =================
 async function loadCoursePlans() {
   if (state.role !== 'Admin') return;
   try {
@@ -265,7 +265,7 @@ function renderEnrollPlans(isCustomSelected) {
     const activeCls = (!isCustomSelected && p.name === curName) ? 'active' : '';
     return `
       <button type="button" class="plan-btn ${activeCls}" onclick="applyPlanByIndex(${i})">
-        <span>${escapeHtml(p.name)}</span><strong>$${Number(p.price).toLocaleString()}</strong>
+        <span>${escapeHtml(p.name)}</span><strong>$${Number(p.price)}</strong>
       </button>
     `;
   }).join('');
@@ -273,7 +273,7 @@ function renderEnrollPlans(isCustomSelected) {
   const customActiveCls = isCustomSelected ? 'active' : '';
   const customHtml = `
     <button id="customPlanBtn" type="button" class="plan-btn custom-btn ${customActiveCls}" onclick="selectCustomPlan()">
-      <span>✏️ 自由課</span><strong>自訂</strong>
+      <span>自由課</span><strong>自訂</strong>
     </button>
   `;
 
@@ -628,7 +628,6 @@ async function changeStudentStatus(sid, nextStatus) {
   }
 }
 
-// ================= 報名與續購 =================
 function setPayMode(mode) {
   state.payMode = mode;
   document.getElementById('modeNewBtn').classList.toggle('active', mode === 'new');
@@ -663,7 +662,7 @@ function updateFeeSummaryBadge() {
   const method = document.getElementById('payMethodSelect').value || '現金';
   const badge = document.getElementById('feeSummaryBadge');
   if (badge) {
-    badge.textContent = `${plan} · ${lessons}堂 · $${due.toLocaleString()} · ${method} ▼`;
+    badge.textContent = `${plan} · ${lessons}堂 · $${due} · ${method} ▼`;
   }
 }
 
@@ -799,7 +798,6 @@ async function submitPayment() {
   }
 }
 
-// ================= 教練清單、新增與修改 =================
 async function loadCoaches() {
   if (state.role !== 'Admin') return;
   const box = document.getElementById('coachListBox');
@@ -947,7 +945,6 @@ async function toggleCoachActive(userId, nextState) {
   } catch (err) {}
 }
 
-// ================= 極簡點名板 =================
 function shiftAttDate(offsetDays) {
   if (offsetDays === 0) {
     document.getElementById('attDateInput').value = getLocalDateStr(0);
