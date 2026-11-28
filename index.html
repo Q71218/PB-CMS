@@ -21,7 +21,7 @@
       <div id="venueParamTip" class="pill-ok hidden"></div>
 
       <input id="accountInput" type="text" placeholder="帳號 / 手機" />
-      <input id="pinInput" type="password" placeholder="密碼 / PIN" />
+      <input id="pinInput" type="password" placeholder="密碼 / 手機" />
 
       <button id="loginBtn" class="btn btn-primary" onclick="doLogin()">立即登入</button>
       <div id="loginMsg" class="msg hidden"></div>
@@ -66,15 +66,12 @@
           <div id="newStudentBox">
             <div class="grid-2">
               <input id="newStuName" type="text" placeholder="姓名 *" />
-              <input id="newStuPhone" type="tel" placeholder="手機 09xxxxxxxx" />
+              <input id="newStuPhone" type="tel" placeholder="手機 09xxxxxxxx *" />
             </div>
-            <div class="grid-2">
-              <input id="newStuGroup" type="text" value="週六初階班" placeholder="班別" />
-              <input id="newStuPin" type="text" value="1234" placeholder="PIN 碼" />
-            </div>
+            <input id="newStuGroup" type="text" value="週六初階班" placeholder="班別" />
             <label class="check-line">
               <input id="createLoginCheck" type="checkbox" checked />
-              開通學員登入
+              開通學員登入（帳密皆為手機號碼）
             </label>
           </div>
 
@@ -148,7 +145,7 @@
           <button id="submitPayBtn" class="btn btn-ok" onclick="submitPayment()">確認入帳</button>
         </div>
 
-        <!-- 1-B. 👥 名冊 -->
+        <!-- 1-B. 👥 名冊（手風琴折疊 ＋ 修改學員資料 ＋ 補排課） -->
         <div id="adminStudentsTab" class="tab-panel panel-students hidden">
           <div class="section-banner banner-students">
             <span>👥 全館學員名冊</span>
@@ -165,6 +162,26 @@
           <input id="stuSearchInput" type="text" placeholder="搜尋姓名、手機、班別" oninput="renderStudentDirectory()" />
           <div id="studentDirectoryList"></div>
 
+          <!-- 修改學員資料面板 -->
+          <div id="editStudentModal" class="box-panel edit-panel hidden">
+            <div class="panel-head" id="editStuTitle">✏️ 修改學員資料</div>
+            <input id="editStuId" type="hidden" />
+            <div class="grid-2">
+              <input id="editStuName" type="text" placeholder="姓名 *" />
+              <input id="editStuPhone" type="tel" placeholder="手機 09xxxxxxxx" />
+            </div>
+            <div class="grid-2">
+              <input id="editStuGroup" type="text" placeholder="班別" />
+              <input id="editStuRemain" type="number" placeholder="剩餘堂數" />
+            </div>
+            <input id="editStuNote" type="text" placeholder="館方備註" />
+            <div class="grid-2">
+              <button type="button" class="btn btn-ghost" onclick="closeEditStudent()">取消</button>
+              <button type="button" class="btn btn-ok" onclick="submitEditStudent()">儲存修改</button>
+            </div>
+          </div>
+
+          <!-- 補排課面板 -->
           <div id="quickScheduleModal" class="box-panel hidden">
             <div class="panel-head" id="quickSchTitle">補排上課日</div>
             <div class="grid-2">
@@ -193,7 +210,7 @@
           </div>
         </div>
 
-        <!-- 1-C. 🎾 教練（新增 ＋ 清單 ＋ 修改） -->
+        <!-- 1-C. 🎾 教練 -->
         <div id="adminCoachTab" class="tab-panel panel-coach hidden">
           <div class="section-banner banner-coach">
             <span>🎾 教練團隊管理</span>
@@ -212,7 +229,6 @@
             <button id="createCoachBtn" class="btn btn-primary" onclick="createCoachAccount()">新增教練</button>
           </div>
 
-          <!-- 修改教練彈出面板 -->
           <div id="editCoachPanel" class="box-panel edit-panel hidden">
             <div class="panel-head" id="editCoachTitle">✏️ 修改教練資料</div>
             <input id="editCoachId" type="hidden" />

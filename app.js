@@ -12,7 +12,7 @@ let state = {
   payMode: 'new',
   walkinMode: 'existing',
   stuDirFilter: 'ACTIVE',
-  expandedStuId: '', // 名冊目前點選展開的學員 ID
+  expandedStuId: '',
   selectedSchIdx: 0,
   scheduledDates: [],
   quickSchTargetId: '',
@@ -130,8 +130,8 @@ async function doLogin() {
   hideMsg('loginMsg');
   const apiUrl = state.apiUrl || DEFAULT_API_URL;
   const venueCode = document.getElementById('venueCodeInput').value.trim().toUpperCase();
-  const account = document.getElementById('accountInput').value.trim();
-  const pin = document.getElementById('pinInput').value.trim();
+  const account = formatPhoneDisplay(document.getElementById('accountInput').value);
+  const pin = formatPhoneDisplay(document.getElementById('pinInput').value);
 
   if (!apiUrl || !venueCode || !account || !pin) {
     showMsg('loginMsg', '請填寫完整登入資訊', true);
@@ -163,7 +163,6 @@ async function doLogin() {
     state.displayName = data.user.displayName;
     state.venueName = data.venueName || data.venueCode;
 
-    // 依角色切換不同整體色系（學員使用活力綠主題）
     document.body.classList.toggle('student-theme', state.role === 'Student');
 
     document.getElementById('loginCard').classList.add('hidden');
@@ -285,7 +284,6 @@ function renderStudentDirectory() {
 
     return `
       <div class="dir-row ${isExpanded ? 'expanded' : ''}">
-        <!-- 精簡一列（點選展開或收合） -->
         <div class="dir-summary" onclick="toggleStudentDirRow('${escapeHtml(sid)}')">
           <div class="student-name">
             ${name}
@@ -299,21 +297,17 @@ function renderStudentDirectory() {
           </div>
         </div>
 
-        <!-- 點開才顯示的詳細資料與操作 -->
         ${isExpanded ? `
           <div class="dir-detail">
             <div class="muted">編號：${escapeHtml(sid)} ｜ 已上 ${attended} / 總購 ${purchased} 堂</div>
-
-            <div class="admin-note-row">
-              <input id="anote_${escapeHtml(sid)}" type="text" placeholder="館方備註..." value="${adminNote}" />
-              <button type="button" class="btn-sm" onclick="saveAdminStudentNote('${escapeHtml(sid)}')">儲存</button>
-            </div>
+            ${adminNote ? `<div class="muted" style="margin-top:4px;">備註：${adminNote}</div>` : ''}
 
             <div class="dir-actions">
               ${phone
                 ? `<a class="phone-link" href="tel:${escapeHtml(phone)}">📞 ${escapeHtml(phone)}</a>`
                 : `<span class="muted">無電話</span>`}
-              <div>
+              <div style="display:flex;flex-wrap:wrap;gap:4px;">
+                <button type="button" class="btn-sm" onclick="openEditStudent('${escapeHtml(sid)}')">✏️ 修改</button>
                 <button type="button" class="btn-sm" onclick="openQuickSchedule('${escapeHtml(sid)}', '${name}', '${group}', ${remain})">📅 排課</button>
                 <button type="button" class="btn-sm" onclick="quickRenewStudent('${escapeHtml(sid)}')">＋ 續購</button>
                 <button type="button" class="btn-sm" onclick="changeStudentStatus('${escapeHtml(sid)}', '${nextActionStatus}')">${nextActionLabel}</button>
@@ -326,22 +320,64 @@ function renderStudentDirectory() {
   }).join('');
 }
 
-async function saveAdminStudentNote(sid) {
+// ================= 管理者修改學員資料 =================
+function openEditStudent(sid) {
+  const stu = state.allStudents.find(s => String(s.student_id) === sid);
+  if (!stu) return;
+
+  closeQuickSchedule();
+  document.getElementById('editStuId').value = stu.student_id;
+  document.getElementById('editStuTitle').textContent = `✏️ 修改學員（${stu.student_id}）`;
+  document.getElementById('editStuName').value = stu.name || '';
+  document.getElementById('editStuPhone').value = formatPhoneDisplay(stu.phone);
+  document.getElementById('editStuGroup').value = stu.class_group || '';
+  document.getElementById('editStuRemain').value = Number(stu.remaining_lessons ?? 0);
+  document.getElementById('editStuNote').value = stu.admin_note || '';
+
+  const modal = document.getElementById('editStudentModal');
+  modal.classList.remove('hidden');
+  modal.scrollIntoView({ behavior: 'smooth' });
+}
+
+function closeEditStudent() {
+  document.getElementById('editStudentModal').classList.add('hidden');
+}
+
+async function submitEditStudent() {
   hideMsg('appMsg');
-  const noteVal = document.getElementById('anote_' + sid).value.trim();
+  const studentId = document.getElementById('editStuId').value.trim();
+  const name = document.getElementById('editStuName').value.trim();
+  const phone = formatPhoneDisplay(document.getElementById('editStuPhone').value);
+  const classGroup = document.getElementById('editStuGroup').value.trim();
+  const remainingLessons = document.getElementById('editStuRemain').value;
+  const adminNote = document.getElementById('editStuNote').value.trim();
+
+  if (!studentId || !name) {
+    showMsg('appMsg', '請填寫學員姓名', true);
+    return;
+  }
+
   try {
     const data = await callApi(state.apiUrl, {
-      action: 'updateStudentNote',
+      action: 'updateStudentInfo',
       venueCode: state.venueCode,
       token: state.token,
-      payload: { studentId: sid, adminNote: noteVal }
+      payload: {
+        studentId,
+        name,
+        phone,
+        classGroup,
+        remainingLessons,
+        adminNote
+      }
     });
     if (!data.ok) {
-      showMsg('appMsg', data.message || '儲存失敗', true);
+      showMsg('appMsg', data.message || '修改失敗', true);
       return;
     }
-    const found = state.allStudents.find(s => String(s.student_id) === sid);
-    if (found) found.admin_note = noteVal;
+    closeEditStudent();
+    await loadDaySchedule();
+    renderStudentDirectory();
     showMsg('appMsg', data.message, false);
   } catch (err) {
     showMsg('appMsg', '連線錯誤：' + err.message, true);
@@ -349,6 +385,7 @@ async function saveAdminStudentNote(sid) {
 }
 
 function openQuickSchedule(sid, name, group, remain) {
+  closeEditStudent();
   state.quickSchTargetId = sid;
   state.quickSchDates = [];
   document.getElementById('quickSchTitle').textContent = `📅 為「${name}」補排上課日`;
@@ -525,15 +562,17 @@ function renderScheduledTags() {
 async function submitPayment() {
   hideMsg('appMsg');
   const isNew = state.payMode === 'new';
+  const phoneVal = formatPhoneDisplay(document.getElementById('newStuPhone').value);
+
   const payload = {
     isNewStudent: isNew,
     studentId: isNew ? '' : document.getElementById('payStudentSelect').value,
     studentName: document.getElementById('newStuName').value.trim(),
-    phone: formatPhoneDisplay(document.getElementById('newStuPhone').value),
+    phone: phoneVal,
     classGroup: document.getElementById('newStuGroup').value.trim(),
     adminNote: document.getElementById('newStuAdminNote').value.trim(),
     createLogin: document.getElementById('createLoginCheck').checked,
-    studentPin: document.getElementById('newStuPin').value.trim(),
+    studentPin: phoneVal, // 密碼同電話
     planName: document.getElementById('payPlanInput').value.trim(),
     addLessons: Number(document.getElementById('payAddLessons').value || 0),
     amountDue: Number(document.getElementById('payAmountDue').value || 0),
