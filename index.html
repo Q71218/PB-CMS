@@ -8,9 +8,12 @@
 </head>
 <body>
   <div class="container">
-    <!-- 統一登入畫面（完全乾淨，無連線設定） -->
-    <div id="loginCard" class="card">
-      <h1>🏓 匹克球館登入</h1>
+    <!-- 統一登入畫面 -->
+    <div id="loginCard" class="card login-card">
+      <div class="brand-header">
+        <div class="brand-ball">🏓</div>
+        <h1>匹克球館管理系統</h1>
+      </div>
 
       <div id="venueInputGroup">
         <input id="venueCodeInput" type="text" value="PB_DEMO_01" placeholder="場館代碼" />
@@ -20,7 +23,7 @@
       <input id="accountInput" type="text" placeholder="帳號 / 手機" />
       <input id="pinInput" type="password" placeholder="密碼 / PIN" />
 
-      <button id="loginBtn" class="btn btn-primary" onclick="doLogin()">登入</button>
+      <button id="loginBtn" class="btn btn-primary" onclick="doLogin()">立即登入</button>
       <div id="loginMsg" class="msg hidden"></div>
     </div>
 
@@ -58,35 +61,42 @@
 
           <div id="newStudentBox">
             <div class="grid-2">
-              <input id="newStuName" type="text" placeholder="學員姓名 *" />
-              <input id="newStuPhone" type="tel" placeholder="手機（09xxxxxxxx）" />
+              <input id="newStuName" type="text" placeholder="姓名 *" />
+              <input id="newStuPhone" type="tel" placeholder="手機 09xxxxxxxx" />
             </div>
             <div class="grid-2">
               <input id="newStuGroup" type="text" value="週六初階班" placeholder="班別" />
-              <input id="newStuPin" type="text" value="1234" placeholder="登入 PIN 碼" />
+              <input id="newStuPin" type="text" value="1234" placeholder="PIN 碼" />
             </div>
-            <input id="newStuAdminNote" type="text" placeholder="館方學員備註（選填，如：慣用左手、發票統編）" />
             <label class="check-line">
               <input id="createLoginCheck" type="checkbox" checked />
-              開通學員登入帳號
+              開通學員登入
             </label>
           </div>
 
-          <div class="chip-row">
-            <button type="button" class="chip" onclick="applyPlan('單堂體驗', 1, 500)">單堂 $500</button>
-            <button type="button" class="chip" onclick="applyPlan('4堂期課', 4, 2200)">4堂 $2,200</button>
-            <button type="button" class="chip" onclick="applyPlan('8堂期課', 8, 4000)">8堂 $4,000</button>
-            <button type="button" class="chip" onclick="applyPlan('一對一私教', 1, 1200)">私教 $1,200</button>
+          <div class="plan-grid">
+            <button type="button" class="plan-btn" onclick="applyPlan('單堂體驗', 1, 500)">
+              <span>單堂體驗</span><strong>$500</strong>
+            </button>
+            <button type="button" class="plan-btn" onclick="applyPlan('4堂期課', 4, 2200)">
+              <span>4 堂期課</span><strong>$2,200</strong>
+            </button>
+            <button type="button" class="plan-btn" onclick="applyPlan('8堂期課', 8, 4000)">
+              <span>8 堂期課</span><strong>$4,000</strong>
+            </button>
+            <button type="button" class="plan-btn" onclick="applyPlan('一對一私教', 1, 1200)">
+              <span>一對一私教</span><strong>$1,200</strong>
+            </button>
           </div>
 
           <div class="grid-2">
-            <input id="payPlanInput" type="text" value="8堂期課" placeholder="方案名稱" />
+            <input id="payPlanInput" type="text" value="8堂期課" placeholder="方案" />
             <input id="payAddLessons" type="number" min="1" value="8" placeholder="堂數" />
           </div>
 
           <div class="grid-2">
-            <input id="payAmountDue" type="number" min="0" value="4000" placeholder="應收金額" />
-            <input id="payAmountPaid" type="number" min="0" value="4000" placeholder="實收金額" />
+            <input id="payAmountDue" type="number" min="0" value="4000" placeholder="應收" />
+            <input id="payAmountPaid" type="number" min="0" value="4000" placeholder="實收" />
           </div>
 
           <div class="grid-2">
@@ -94,16 +104,22 @@
               <option value="現金">現金</option>
               <option value="轉帳">轉帳</option>
               <option value="LINE Pay">LINE Pay</option>
-              <option value="未收款">未收款（欠費）</option>
+              <option value="未收款">未收款</option>
             </select>
-            <input id="payNoteInput" type="text" placeholder="收款備註（選填）" />
+            <input id="payNoteInput" type="text" placeholder="收款備註" />
           </div>
 
-          <div class="box-panel">
-            <div class="panel-head">📅 排定上課日（若尚未確定日期可留空先入帳）</div>
+          <!-- 備註與排課改為可收合，避免一開畫面太長 -->
+          <button type="button" class="btn btn-collapse" onclick="toggleSection('enrollExtraBox')">
+            📝 學員備註 &nbsp;·&nbsp; 📅 排定上課日（點此展開）
+          </button>
+
+          <div id="enrollExtraBox" class="box-panel hidden">
+            <input id="newStuAdminNote" type="text" placeholder="學員備註（如：左手、舊傷）" />
+
             <div class="grid-2">
               <input id="schStartDate" type="date" />
-              <input id="schTimeSlot" type="text" value="10:00" placeholder="時段 e.g. 10:00" />
+              <input id="schTimeSlot" type="text" value="10:00" placeholder="時段" />
             </div>
 
             <div class="week-row" id="weekdayChips">
@@ -116,7 +132,7 @@
               <button type="button" class="chip" data-day="0" onclick="toggleWeekday(this)">日</button>
             </div>
 
-            <button type="button" class="btn btn-sub" onclick="generateScheduleDates()">⚡ 依堂數自動產生日期</button>
+            <button type="button" class="btn btn-sub" onclick="generateScheduleDates()">⚡ 產生上課日期</button>
 
             <div class="add-date-row">
               <input id="singleAddDate" type="date" />
@@ -126,32 +142,31 @@
             <div id="scheduledDateTags" class="date-tags"></div>
           </div>
 
-          <button id="submitPayBtn" class="btn btn-ok" onclick="submitPayment()">確認報名入帳</button>
+          <button id="submitPayBtn" class="btn btn-ok" onclick="submitPayment()">確認入帳</button>
         </div>
 
-        <!-- 1-B. 學員名冊（含手機 0 開頭、館方備註、補排課、進行中/已結束） -->
+        <!-- 1-B. 學員名冊 -->
         <div id="adminStudentsTab" class="hidden">
           <div class="seg-2">
             <button id="stuFilterActiveBtn" type="button" class="btn seg-btn active" onclick="setStudentDirFilter('ACTIVE')">
-              🟢 進行中 (<span id="countActive">0</span>)
+              進行中 (<span id="countActive">0</span>)
             </button>
             <button id="stuFilterEndedBtn" type="button" class="btn seg-btn" onclick="setStudentDirFilter('ENDED')">
-              ⚪ 已結束 (<span id="countEnded">0</span>)
+              已結束 (<span id="countEnded">0</span>)
             </button>
           </div>
-          <input id="stuSearchInput" type="text" placeholder="🔍 搜尋姓名、手機、班別或備註" oninput="renderStudentDirectory()" />
+          <input id="stuSearchInput" type="text" placeholder="搜尋姓名、手機、班別" oninput="renderStudentDirectory()" />
           <div id="studentDirectoryList"></div>
 
-          <!-- 補排課小彈窗區塊（點名冊上的「📅 排課」展開） -->
-          <div id="quickScheduleModal" class="box-panel hidden" style="border-color:#1b6ca8;background:#f0f9ff;">
-            <div class="panel-head" id="quickSchTitle">📅 為學員補排上課日期</div>
+          <div id="quickScheduleModal" class="box-panel hidden">
+            <div class="panel-head" id="quickSchTitle">補排上課日</div>
             <div class="grid-2">
               <input id="qSchStartDate" type="date" />
-              <input id="qSchTimeSlot" type="text" value="10:00" placeholder="時段" />
+              <input id="qSchTimeSlot" type="text" value="10:00" />
             </div>
             <div class="grid-2">
               <input id="qSchGroup" type="text" placeholder="班別" />
-              <input id="qSchCount" type="number" min="1" value="8" placeholder="排幾堂" />
+              <input id="qSchCount" type="number" min="1" value="8" placeholder="堂數" />
             </div>
             <div class="week-row" id="qWeekdayChips">
               <button type="button" class="chip" data-day="1" onclick="toggleWeekday(this)">一</button>
@@ -166,41 +181,41 @@
             <div id="qSchDateTags" class="date-tags" style="margin-bottom:10px;"></div>
             <div class="grid-2">
               <button type="button" class="btn btn-ghost" onclick="closeQuickSchedule()">取消</button>
-              <button type="button" class="btn btn-primary" onclick="submitQuickSchedule()">確認寫入排課</button>
+              <button type="button" class="btn btn-primary" onclick="submitQuickSchedule()">確認排課</button>
             </div>
           </div>
         </div>
 
-        <!-- 1-C. 教練管理（新增教練 ＋ 本館教練清單） -->
+        <!-- 1-C. 教練管理 -->
         <div id="adminCoachTab" class="hidden">
           <div class="box-panel">
-            <div class="panel-head">＋ 新增本館教練</div>
+            <div class="panel-head">新增教練</div>
             <div class="grid-2">
               <input id="coachAccInput" type="text" placeholder="教練帳號 *" />
               <input id="coachPinInput" type="text" value="6666" placeholder="PIN 碼 *" />
             </div>
             <div class="grid-2">
-              <input id="coachNameInput" type="text" placeholder="顯示名稱（選填）" />
-              <input id="coachClassesInput" type="text" value="ALL" placeholder="負責班別" />
+              <input id="coachNameInput" type="text" placeholder="顯示名稱" />
+              <input id="coachClassesInput" type="text" value="ALL" placeholder="班別" />
             </div>
-            <button id="createCoachBtn" class="btn btn-primary" onclick="createCoachAccount()">建立教練帳號</button>
+            <button id="createCoachBtn" class="btn btn-primary" onclick="createCoachAccount()">新增教練</button>
           </div>
 
-          <div class="panel-head" id="coachListHeader">本館教練清單</div>
+          <div class="panel-head" id="coachListHeader">教練清單</div>
           <div id="coachListBox"></div>
         </div>
 
-        <!-- 1-D. IT / 最高權限設定（API 連線與專屬網址） -->
+        <!-- 1-D. 系統設定 -->
         <div id="adminSysTab" class="hidden">
           <div class="share-row">
-            <span>🔗 本館專屬登入連結</span>
+            <span>本館專屬連結</span>
             <button type="button" class="btn btn-ghost btn-xs" onclick="copyVenueShareLink()">複製連結</button>
           </div>
 
           <div class="box-panel">
-            <div class="panel-head">⚙️ IT 後端 API 連線設定</div>
+            <div class="panel-head">後端 API 網址</div>
             <input id="apiUrlInput" type="text" placeholder="https://script.google.com/macros/s/.../exec" />
-            <button type="button" class="btn btn-primary" onclick="saveApiConfig()">儲存 API 連線網址</button>
+            <button type="button" class="btn btn-primary" onclick="saveApiConfig()">儲存設定</button>
           </div>
         </div>
       </div>
@@ -209,22 +224,21 @@
       <div id="attendanceView" class="hidden">
         <div class="date-bar">
           <input id="attDateInput" type="date" onchange="loadDaySchedule()" />
-          <button type="button" class="chip" onclick="shiftAttDate(-1)">前一天</button>
-          <button type="button" class="chip" onclick="shiftAttDate(0)">今天</button>
-          <button type="button" class="chip" onclick="shiftAttDate(1)">明天</button>
+          <button type="button" class="chip" onclick="shiftAttDate(-1)">昨</button>
+          <button type="button" class="chip" onclick="shiftAttDate(0)">今</button>
+          <button type="button" class="chip" onclick="shiftAttDate(1)">明</button>
         </div>
 
         <div id="scheduleTabs" class="sch-tabs"></div>
         <div id="rosterList"></div>
 
-        <!-- 現場臨時加人（支援既有學員 + 現場尚未建檔新人） -->
         <div class="walkin-bar">
-          <button type="button" class="btn-link" onclick="toggleWalkinBox()">＋ 現場臨時加人（含未建檔新客）</button>
+          <button type="button" class="btn-link" onclick="toggleWalkinBox()">＋ 臨時加人</button>
         </div>
         <div id="walkinBox" class="box-panel hidden">
           <div class="seg-2">
-            <button id="wkExistBtn" type="button" class="btn seg-btn active" onclick="setWalkinMode('existing')">選名冊學員</button>
-            <button id="wkNewBtn" type="button" class="btn seg-btn" onclick="setWalkinMode('new')">＋ 現場未建檔新客</button>
+            <button id="wkExistBtn" type="button" class="btn seg-btn active" onclick="setWalkinMode('existing')">名冊學員</button>
+            <button id="wkNewBtn" type="button" class="btn seg-btn" onclick="setWalkinMode('new')">現場新客</button>
           </div>
 
           <div id="wkExistPanel" class="walkin-row" style="margin-bottom:0;">
@@ -234,14 +248,14 @@
 
           <div id="wkNewPanel" class="hidden">
             <div class="grid-2">
-              <input id="wkNewName" type="text" placeholder="現場學員姓名 *" />
-              <input id="wkNewPhone" type="tel" placeholder="手機（選填）" />
+              <input id="wkNewName" type="text" placeholder="姓名 *" />
+              <input id="wkNewPhone" type="tel" placeholder="手機" />
             </div>
             <label class="check-line">
               <input id="wkSaveToDirCheck" type="checkbox" checked />
-              同時建檔加入學員名冊（留存聯絡資料）
+              加入名冊
             </label>
-            <button type="button" class="btn btn-sub" style="margin-bottom:0;" onclick="addWalkinNewGuest()">加入本次點名名單</button>
+            <button type="button" class="btn btn-sub" style="margin-bottom:0;" onclick="addWalkinNewGuest()">加入點名</button>
           </div>
         </div>
 
@@ -269,7 +283,7 @@
             <button type="button" class="chip" onclick="setLeaveReason('身體不適')">身體不適</button>
             <button type="button" class="chip" onclick="setLeaveReason('家庭聚會')">家庭聚會</button>
           </div>
-          <input id="leaveReasonInput" type="text" placeholder="請假原因（選填）" />
+          <input id="leaveReasonInput" type="text" placeholder="原因（選填）" />
 
           <button id="submitLeaveBtn" class="btn btn-primary" onclick="submitLeaveRequest()">送出請假</button>
         </div>
