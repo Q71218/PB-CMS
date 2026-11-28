@@ -48,73 +48,88 @@
           <button id="navSys" type="button" class="btn nav-btn" onclick="switchAdminTab('sys')">⚙️ 設定</button>
         </div>
 
-        <!-- 1-A. 💰 報名 -->
+        <!-- 1-A. 💰 報名（抽屜式分層） -->
         <div id="adminEnrollTab" class="tab-panel panel-enroll">
           <div class="section-banner banner-enroll">
             <span>💰 學員報名與購課入帳</span>
           </div>
 
-          <div class="seg-2">
-            <button id="modeNewBtn" type="button" class="btn seg-btn active" onclick="setPayMode('new')">＋ 新學員</button>
-            <button id="modeExistBtn" type="button" class="btn seg-btn" onclick="setPayMode('existing')">↻ 舊生續購</button>
-          </div>
-
-          <div id="existingStudentBox" class="hidden">
-            <select id="payStudentSelect"></select>
-          </div>
-
-          <div id="newStudentBox">
-            <div class="grid-2">
-              <input id="newStuName" type="text" placeholder="姓名 *" />
-              <input id="newStuPhone" type="tel" placeholder="手機 09xxxxxxxx *" />
+          <!-- 第一層：身分與課程方案 -->
+          <div class="drawer-card">
+            <div class="seg-2">
+              <button id="modeNewBtn" type="button" class="btn seg-btn active" onclick="setPayMode('new')">＋ 新學員</button>
+              <button id="modeExistBtn" type="button" class="btn seg-btn" onclick="setPayMode('existing')">↻ 舊生續購</button>
             </div>
-            <input id="newStuGroup" type="text" value="週六初階班" placeholder="班別" />
-            <label class="check-line">
-              <input id="createLoginCheck" type="checkbox" checked />
-              開通學員登入（帳密皆為手機號碼）
-            </label>
+
+            <div id="existingStudentBox" class="hidden">
+              <select id="payStudentSelect" onchange="syncEnrollReadyState()"></select>
+            </div>
+
+            <div id="newStudentBox">
+              <div class="grid-2">
+                <input id="newStuName" type="text" placeholder="姓名 *" oninput="syncEnrollReadyState()" />
+                <input id="newStuPhone" type="tel" placeholder="手機 09xxxxxxxx *" />
+              </div>
+              <input id="newStuGroup" type="text" value="週六初階班" placeholder="班別" />
+              <label class="check-line">
+                <input id="createLoginCheck" type="checkbox" checked />
+                開通學員登入（帳密皆為手機號碼）
+              </label>
+            </div>
+
+            <div class="drawer-divider">選擇預設課程</div>
+
+            <div class="plan-grid">
+              <button type="button" class="plan-btn" data-plan="單堂體驗" onclick="applyPlan('單堂體驗', 1, 500)">
+                <span>單堂體驗</span><strong>$500</strong>
+              </button>
+              <button type="button" class="plan-btn" data-plan="4堂期課" onclick="applyPlan('4堂期課', 4, 2200)">
+                <span>4 堂期課</span><strong>$2,200</strong>
+              </button>
+              <button type="button" class="plan-btn" data-plan="8堂期課" onclick="applyPlan('8堂期課', 8, 4000)">
+                <span>8 堂期課</span><strong>$4,000</strong>
+              </button>
+              <button type="button" class="plan-btn" data-plan="一對一私教" onclick="applyPlan('一對一私教', 1, 1200)">
+                <span>一對一私教</span><strong>$1,200</strong>
+              </button>
+            </div>
           </div>
 
-          <div class="plan-grid">
-            <button type="button" class="plan-btn" onclick="applyPlan('單堂體驗', 1, 500)">
-              <span>單堂體驗</span><strong>$500</strong>
-            </button>
-            <button type="button" class="plan-btn" onclick="applyPlan('4堂期課', 4, 2200)">
-              <span>4 堂期課</span><strong>$2,200</strong>
-            </button>
-            <button type="button" class="plan-btn" onclick="applyPlan('8堂期課', 8, 4000)">
-              <span>8 堂期課</span><strong>$4,000</strong>
-            </button>
-            <button type="button" class="plan-btn" onclick="applyPlan('一對一私教', 1, 1200)">
-              <span>一對一私教</span><strong>$1,200</strong>
-            </button>
-          </div>
-
-          <div class="grid-2">
-            <input id="payPlanInput" type="text" value="8堂期課" placeholder="方案" />
-            <input id="payAddLessons" type="number" min="1" value="8" placeholder="堂數" />
-          </div>
-
-          <div class="grid-2">
-            <input id="payAmountDue" type="number" min="0" value="4000" placeholder="應收" />
-            <input id="payAmountPaid" type="number" min="0" value="4000" placeholder="實收" />
-          </div>
-
-          <div class="grid-2">
-            <select id="payMethodSelect">
-              <option value="現金">現金</option>
-              <option value="轉帳">轉帳</option>
-              <option value="LINE Pay">LINE Pay</option>
-              <option value="未收款">未收款</option>
-            </select>
-            <input id="payNoteInput" type="text" placeholder="收款備註" />
-          </div>
-
-          <button type="button" class="btn btn-collapse" onclick="toggleSection('enrollExtraBox')">
-            📝 學員備註 &nbsp;·&nbsp; 📅 排定上課日（點此展開）
+          <!-- 第二層抽屜：選定課程費用與收款資訊 -->
+          <button type="button" class="drawer-trigger" onclick="toggleSection('feeDetailDrawer')">
+            <span>💳 選定課程費用與收款資訊</span>
+            <span id="feeSummaryBadge" class="drawer-meta">8堂 · $4,000 · 現金 ▼</span>
           </button>
 
-          <div id="enrollExtraBox" class="box-panel hidden">
+          <div id="feeDetailDrawer" class="drawer-body hidden">
+            <div class="grid-2">
+              <input id="payPlanInput" type="text" value="8堂期課" placeholder="方案名稱" oninput="updateFeeSummaryBadge()" />
+              <input id="payAddLessons" type="number" min="1" value="8" placeholder="堂數" oninput="updateFeeSummaryBadge()" />
+            </div>
+
+            <div class="grid-2">
+              <input id="payAmountDue" type="number" min="0" value="4000" placeholder="應收金額" oninput="updateFeeSummaryBadge()" />
+              <input id="payAmountPaid" type="number" min="0" value="4000" placeholder="實收金額" />
+            </div>
+
+            <div class="grid-2">
+              <select id="payMethodSelect" onchange="updateFeeSummaryBadge()">
+                <option value="現金">現金</option>
+                <option value="轉帳">轉帳</option>
+                <option value="LINE Pay">LINE Pay</option>
+                <option value="未收款">未收款</option>
+              </select>
+              <input id="payNoteInput" type="text" placeholder="收款備註" />
+            </div>
+          </div>
+
+          <!-- 第三層抽屜：學員備註與排定上課日 -->
+          <button type="button" class="drawer-trigger" onclick="toggleSection('enrollExtraBox')">
+            <span>📝 學員備註 · 📅 排定上課日</span>
+            <span id="schCountBadge" class="drawer-meta">選填 ▼</span>
+          </button>
+
+          <div id="enrollExtraBox" class="drawer-body hidden">
             <input id="newStuAdminNote" type="text" placeholder="學員備註（如：左手、舊傷）" />
 
             <div class="grid-2">

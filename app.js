@@ -53,6 +53,9 @@ window.addEventListener('DOMContentLoaded', function() {
   document.getElementById('qSchStartDate').value = today;
   document.getElementById('singleAddDate').value = today;
   document.getElementById('leaveDateInput').value = getLocalDateStr(1);
+
+  updateFeeSummaryBadge();
+  syncEnrollReadyState();
 });
 
 function toggleSection(id) {
@@ -362,14 +365,7 @@ async function submitEditStudent() {
       action: 'updateStudentInfo',
       venueCode: state.venueCode,
       token: state.token,
-      payload: {
-        studentId,
-        name,
-        phone,
-        classGroup,
-        remainingLessons,
-        adminNote
-      }
+      payload: { studentId, name, phone, classGroup, remainingLessons, adminNote }
     });
     if (!data.ok) {
       showMsg('appMsg', data.message || '修改失敗', true);
@@ -457,6 +453,7 @@ function quickRenewStudent(sid) {
   switchAdminTab('enroll');
   setPayMode('existing');
   document.getElementById('payStudentSelect').value = sid;
+  syncEnrollReadyState();
 }
 
 async function changeStudentStatus(sid, nextStatus) {
@@ -481,12 +478,32 @@ async function changeStudentStatus(sid, nextStatus) {
   }
 }
 
+// ================= 報名與續購（預設空白防誤觸 + 抽屜分層） =================
 function setPayMode(mode) {
   state.payMode = mode;
   document.getElementById('modeNewBtn').classList.toggle('active', mode === 'new');
   document.getElementById('modeExistBtn').classList.toggle('active', mode === 'existing');
   document.getElementById('newStudentBox').classList.toggle('hidden', mode !== 'new');
   document.getElementById('existingStudentBox').classList.toggle('hidden', mode !== 'existing');
+
+  if (mode === 'existing') {
+    document.getElementById('payStudentSelect').value = '';
+  }
+  syncEnrollReadyState();
+}
+
+function syncEnrollReadyState() {
+  const btn = document.getElementById('submitPayBtn');
+  if (!btn) return;
+  if (state.payMode === 'existing') {
+    const chosen = document.getElementById('payStudentSelect').value.trim();
+    btn.disabled = !chosen;
+    btn.textContent = chosen ? '確認續購入帳' : '請先選擇續購學員';
+  } else {
+    const stuName = document.getElementById('newStuName').value.trim();
+    btn.disabled = !stuName;
+    btn.textContent = stuName ? '確認報名入帳' : '請先填寫學員姓名';
+  }
 }
 
 function applyPlan(name, lessons, fee) {
@@ -494,6 +511,21 @@ function applyPlan(name, lessons, fee) {
   document.getElementById('payAddLessons').value = lessons;
   document.getElementById('payAmountDue').value = fee;
   document.getElementById('payAmountPaid').value = fee;
+
+  document.querySelectorAll('.plan-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-plan') === name);
+  });
+  updateFeeSummaryBadge();
+}
+
+function updateFeeSummaryBadge() {
+  const lessons = Number(document.getElementById('payAddLessons').value || 0);
+  const due = Number(document.getElementById('payAmountDue').value || 0);
+  const method = document.getElementById('payMethodSelect').value || '現金';
+  const badge = document.getElementById('feeSummaryBadge');
+  if (badge) {
+    badge.textContent = `${lessons}堂 · $${due.toLocaleString()} · ${method} ▼`;
+  }
 }
 
 function toggleWeekday(btn) {
@@ -557,16 +589,28 @@ function renderScheduledTags() {
       <button type="button" onclick="removeScheduleDate('${d}')">×</button>
     </span>
   `).join('');
+
+  const meta = document.getElementById('schCountBadge');
+  if (meta) {
+    meta.textContent = state.scheduledDates.length > 0 ? `已排 ${state.scheduledDates.length} 天 ▼` : '選填 ▼';
+  }
 }
 
 async function submitPayment() {
   hideMsg('appMsg');
   const isNew = state.payMode === 'new';
+  const chosenExistingId = document.getElementById('payStudentSelect').value;
+
+  if (!isNew && !chosenExistingId) {
+    showMsg('appMsg', '請先選擇要續購的學員', true);
+    return;
+  }
+
   const phoneVal = formatPhoneDisplay(document.getElementById('newStuPhone').value);
 
   const payload = {
     isNewStudent: isNew,
-    studentId: isNew ? '' : document.getElementById('payStudentSelect').value,
+    studentId: isNew ? '' : chosenExistingId,
     studentName: document.getElementById('newStuName').value.trim(),
     phone: phoneVal,
     classGroup: document.getElementById('newStuGroup').value.trim(),
@@ -611,11 +655,11 @@ async function submitPayment() {
   } catch (err) {
     showMsg('appMsg', '連線錯誤：' + err.message, true);
   } finally {
-    btn.disabled = false;
-    btn.textContent = '確認入帳';
+    syncEnrollReadyState();
   }
 }
 
+// ================= 教練清單、新增與修改 =================
 async function loadCoaches() {
   if (state.role !== 'Admin') return;
   const box = document.getElementById('coachListBox');
@@ -763,6 +807,7 @@ async function toggleCoachActive(userId, nextState) {
   } catch (err) {}
 }
 
+// ================= 極簡點名板 =================
 function shiftAttDate(offsetDays) {
   if (offsetDays === 0) {
     document.getElementById('attDateInput').value = getLocalDateStr(0);
@@ -817,7 +862,16 @@ async function loadDaySchedule() {
       return `<option value="${sid}">${name}（剩 ${rem} 堂）</option>`;
     }).join('');
 
-    document.getElementById('payStudentSelect').innerHTML = stuOptions || '<option value="">尚無學員</option>';
+    const prevRenew = document.getElementById('payStudentSelect').value;
+    document.getElementById('payStudentSelect').innerHTML =
+      '<option value="">請選擇續購學員...</option>' + stuOptions;
+    if (prevRenew && state.allStudents.some(s => String(s.student_id) === prevRenew)) {
+      document.getElementById('payStudentSelect').value = prevRenew;
+    } else {
+      document.getElementById('payStudentSelect').value = '';
+    }
+    syncEnrollReadyState();
+
     document.getElementById('walkinStudentSelect').innerHTML = '<option value="">選擇學員...</option>' + stuOptions;
 
     if (state.role === 'Admin') renderStudentDirectory();
@@ -1083,6 +1137,7 @@ async function submitAttendance() {
   }
 }
 
+// ================= 學員個人功能 =================
 function switchStudentTab(tab) {
   hideMsg('appMsg');
   document.getElementById('stuTabLeave').classList.toggle('active', tab === 'leave');
