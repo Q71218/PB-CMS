@@ -666,11 +666,12 @@ async function loadCoaches() {
 function startEditCoach(userId) {
   const c = state.coaches.find(item => String(item.userId) === String(userId));
   if (!c) return;
+  const phone = formatPhoneDisplay(c.account);
   document.getElementById('editCoachId').value = c.userId;
-  document.getElementById('editCoachTitle').textContent = `✏️ 修改教練（帳號：${c.account}）`;
+  document.getElementById('editCoachTitle').textContent = `✏️ 修改教練（帳密同手機）`;
   document.getElementById('editCoachName').value = c.displayName;
+  document.getElementById('editCoachPhone').value = phone;
   document.getElementById('editCoachClasses').value = c.assignedClasses;
-  document.getElementById('editCoachPin').value = '';
   document.getElementById('editCoachPanel').classList.remove('hidden');
   document.getElementById('editCoachPanel').scrollIntoView({ behavior: 'smooth' });
 }
@@ -683,11 +684,11 @@ async function submitEditCoach() {
   hideMsg('appMsg');
   const userId = document.getElementById('editCoachId').value.trim();
   const displayName = document.getElementById('editCoachName').value.trim();
+  const account = formatPhoneDisplay(document.getElementById('editCoachPhone').value);
   const assignedClasses = document.getElementById('editCoachClasses').value.trim() || 'ALL';
-  const pin = document.getElementById('editCoachPin').value.trim();
 
-  if (!userId || !displayName) {
-    showMsg('appMsg', '請填寫顯示名稱', true);
+  if (!userId || !displayName || !account) {
+    showMsg('appMsg', '請填寫教練姓名與手機號碼', true);
     return;
   }
 
@@ -696,7 +697,7 @@ async function submitEditCoach() {
       action: 'updateCoachAccount',
       venueCode: state.venueCode,
       token: state.token,
-      payload: { userId, displayName, assignedClasses, pin }
+      payload: { userId, displayName, account, assignedClasses }
     });
     if (!data.ok) {
       showMsg('appMsg', data.message || '修改失敗', true);
@@ -712,10 +713,14 @@ async function submitEditCoach() {
 
 async function createCoachAccount() {
   hideMsg('appMsg');
+  const displayName = document.getElementById('coachNameInput').value.trim();
   const account = formatPhoneDisplay(document.getElementById('coachAccInput').value);
-  const pin = document.getElementById('coachPinInput').value.trim();
-  const displayName = document.getElementById('coachNameInput').value.trim() || account;
   const assignedClasses = document.getElementById('coachClassesInput').value.trim() || 'ALL';
+
+  if (!displayName || !account) {
+    showMsg('appMsg', '請填寫教練姓名與手機號碼', true);
+    return;
+  }
 
   const btn = document.getElementById('createCoachBtn');
   btn.disabled = true;
@@ -725,7 +730,7 @@ async function createCoachAccount() {
       action: 'createCoachAccount',
       venueCode: state.venueCode,
       token: state.token,
-      payload: { account, pin, displayName, assignedClasses }
+      payload: { account, displayName, assignedClasses }
     });
     if (!data.ok) {
       showMsg('appMsg', data.message || '建立失敗', true);

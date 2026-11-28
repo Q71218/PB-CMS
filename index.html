@@ -210,22 +210,19 @@
           </div>
         </div>
 
-        <!-- 1-C. 🎾 教練 -->
+        <!-- 1-C. 教練 -->
         <div id="adminCoachTab" class="tab-panel panel-coach hidden">
           <div class="section-banner banner-coach">
             <span>🎾 教練團隊管理</span>
           </div>
 
           <div class="box-panel">
-            <div class="panel-head">＋ 新增教練</div>
+            <div class="panel-head">＋ 新增教練（帳密皆為手機號碼）</div>
             <div class="grid-2">
-              <input id="coachAccInput" type="text" placeholder="教練帳號 *" />
-              <input id="coachPinInput" type="text" value="6666" placeholder="PIN 碼 *" />
+              <input id="coachNameInput" type="text" placeholder="教練姓名 *" />
+              <input id="coachAccInput" type="tel" placeholder="手機 09xxxxxxxx *" />
             </div>
-            <div class="grid-2">
-              <input id="coachNameInput" type="text" placeholder="顯示名稱" />
-              <input id="coachClassesInput" type="text" value="ALL" placeholder="負責班別" />
-            </div>
+            <input id="coachClassesInput" type="text" value="ALL" placeholder="負責班別（預設 ALL）" />
             <button id="createCoachBtn" class="btn btn-primary" onclick="createCoachAccount()">新增教練</button>
           </div>
 
@@ -233,10 +230,10 @@
             <div class="panel-head" id="editCoachTitle">✏️ 修改教練資料</div>
             <input id="editCoachId" type="hidden" />
             <div class="grid-2">
-              <input id="editCoachName" type="text" placeholder="顯示名稱 *" />
-              <input id="editCoachClasses" type="text" placeholder="負責班別" />
+              <input id="editCoachName" type="text" placeholder="教練姓名 *" />
+              <input id="editCoachPhone" type="tel" placeholder="手機 09xxxxxxxx *" />
             </div>
-            <input id="editCoachPin" type="text" placeholder="新 PIN 碼（留空則維持原密碼）" />
+            <input id="editCoachClasses" type="text" placeholder="負責班別" />
             <div class="grid-2">
               <button type="button" class="btn btn-ghost" onclick="cancelEditCoach()">取消</button>
               <button type="button" class="btn btn-ok" onclick="submitEditCoach()">儲存修改</button>
@@ -246,25 +243,6 @@
           <div class="panel-head" id="coachListHeader">本館教練清單</div>
           <div id="coachListBox"></div>
         </div>
-
-        <!-- 1-D. ⚙️ 設定 -->
-        <div id="adminSysTab" class="tab-panel panel-sys hidden">
-          <div class="section-banner banner-sys">
-            <span>⚙️ 場館與系統設定</span>
-          </div>
-
-          <div class="share-row">
-            <span>🔗 本館專屬連結</span>
-            <button type="button" class="btn btn-ghost btn-xs" onclick="copyVenueShareLink()">複製連結</button>
-          </div>
-
-          <div class="box-panel">
-            <div class="panel-head">🔌 後端 API 連線</div>
-            <input id="apiUrlInput" type="text" placeholder="https://script.google.com/macros/s/.../exec" />
-            <button type="button" class="btn btn-primary" onclick="saveApiConfig()">儲存設定</button>
-          </div>
-        </div>
-      </div>
 
       <!-- ================= 2. 📋 點名（教練 / 管理員） ================= -->
       <div id="attendanceView" class="tab-panel panel-att hidden">
