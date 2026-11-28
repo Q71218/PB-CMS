@@ -12,6 +12,7 @@ let state = {
   payMode: 'new',
   walkinMode: 'existing',
   stuDirFilter: 'ACTIVE',
+  expandedStuId: '', // 名冊目前點選展開的學員 ID
   selectedSchIdx: 0,
   scheduledDates: [],
   quickSchTargetId: '',
@@ -69,7 +70,6 @@ function cleanTimeLabel(raw) {
   return match ? match[1] : s;
 }
 
-// 強制保留開頭 0（台灣手機 9 碼開頭為 9 時自動補 0）
 function formatPhoneDisplay(raw) {
   let s = String(raw || '').trim().replace(/\s+/g, '');
   if (!s) return '';
@@ -163,6 +163,9 @@ async function doLogin() {
     state.displayName = data.user.displayName;
     state.venueName = data.venueName || data.venueCode;
 
+    // 依角色切換不同整體色系（學員使用活力綠主題）
+    document.body.classList.toggle('student-theme', state.role === 'Student');
+
     document.getElementById('loginCard').classList.add('hidden');
     document.getElementById('appCard').classList.remove('hidden');
     document.getElementById('venueTitle').textContent = state.venueName;
@@ -198,6 +201,7 @@ async function doLogin() {
 function doLogout() {
   state.token = '';
   state.role = '';
+  document.body.classList.remove('student-theme');
   hideMsg('appMsg');
   document.getElementById('appCard').classList.add('hidden');
   document.getElementById('loginCard').classList.remove('hidden');
@@ -228,8 +232,14 @@ function isStudentEnded_(stu) {
 
 function setStudentDirFilter(filter) {
   state.stuDirFilter = filter;
+  state.expandedStuId = '';
   document.getElementById('stuFilterActiveBtn').classList.toggle('active', filter === 'ACTIVE');
   document.getElementById('stuFilterEndedBtn').classList.toggle('active', filter === 'ENDED');
+  renderStudentDirectory();
+}
+
+function toggleStudentDirRow(sid) {
+  state.expandedStuId = (state.expandedStuId === sid) ? '' : sid;
   renderStudentDirectory();
 }
 
@@ -267,39 +277,50 @@ function renderStudentDirectory() {
     const remain = Number(s.remaining_lessons ?? 0);
     const unpaid = Number(s.unpaid_amount ?? 0);
     const ended = isStudentEnded_(s);
+    const isExpanded = (state.expandedStuId === sid);
 
     const tagClass = ended ? 'remain-ended' : (remain <= 1 ? 'remain-low' : '');
     const nextActionStatus = ended ? 'ACTIVE' : 'ENDED';
     const nextActionLabel = ended ? '恢復進行' : '設為結束';
 
     return `
-      <div class="student-item">
-        <div class="student-head">
-          <div>
-            <div class="student-name">${name} <span class="muted">${group}</span></div>
-            <div class="muted">已上 ${attended} / 總購 ${purchased} 堂</div>
+      <div class="dir-row ${isExpanded ? 'expanded' : ''}">
+        <!-- 精簡一列（點選展開或收合） -->
+        <div class="dir-summary" onclick="toggleStudentDirRow('${escapeHtml(sid)}')">
+          <div class="student-name">
+            ${name}
+            <span class="muted">${group}</span>
+            ${adminNote ? '<span class="muted">📝</span>' : ''}
           </div>
           <div class="head-right">
             ${unpaid > 0 ? `<span class="unpaid-tag">欠 $${unpaid}</span>` : ''}
             <span class="remain-tag ${tagClass}">剩 ${remain} 堂</span>
+            <span class="dir-chevron">${isExpanded ? '▲' : '▼'}</span>
           </div>
         </div>
 
-        <div class="admin-note-row">
-          <input id="anote_${escapeHtml(sid)}" type="text" placeholder="館方備註..." value="${adminNote}" />
-          <button type="button" class="btn-sm" onclick="saveAdminStudentNote('${escapeHtml(sid)}')">儲存</button>
-        </div>
+        <!-- 點開才顯示的詳細資料與操作 -->
+        ${isExpanded ? `
+          <div class="dir-detail">
+            <div class="muted">編號：${escapeHtml(sid)} ｜ 已上 ${attended} / 總購 ${purchased} 堂</div>
 
-        <div class="dir-actions">
-          ${phone
-            ? `<a class="phone-link" href="tel:${escapeHtml(phone)}">📞 ${escapeHtml(phone)}</a>`
-            : `<span class="muted">無電話</span>`}
-          <div>
-            <button type="button" class="btn-sm" onclick="openQuickSchedule('${escapeHtml(sid)}', '${name}', '${group}', ${remain})">📅 排課</button>
-            <button type="button" class="btn-sm" onclick="quickRenewStudent('${escapeHtml(sid)}')">＋ 續購</button>
-            <button type="button" class="btn-sm" onclick="changeStudentStatus('${escapeHtml(sid)}', '${nextActionStatus}')">${nextActionLabel}</button>
+            <div class="admin-note-row">
+              <input id="anote_${escapeHtml(sid)}" type="text" placeholder="館方備註..." value="${adminNote}" />
+              <button type="button" class="btn-sm" onclick="saveAdminStudentNote('${escapeHtml(sid)}')">儲存</button>
+            </div>
+
+            <div class="dir-actions">
+              ${phone
+                ? `<a class="phone-link" href="tel:${escapeHtml(phone)}">📞 ${escapeHtml(phone)}</a>`
+                : `<span class="muted">無電話</span>`}
+              <div>
+                <button type="button" class="btn-sm" onclick="openQuickSchedule('${escapeHtml(sid)}', '${name}', '${group}', ${remain})">📅 排課</button>
+                <button type="button" class="btn-sm" onclick="quickRenewStudent('${escapeHtml(sid)}')">＋ 續購</button>
+                <button type="button" class="btn-sm" onclick="changeStudentStatus('${escapeHtml(sid)}', '${nextActionStatus}')">${nextActionLabel}</button>
+              </div>
+            </div>
           </div>
-        </div>
+        ` : ''}
       </div>
     `;
   }).join('');
@@ -414,6 +435,7 @@ async function changeStudentStatus(sid, nextStatus) {
       showMsg('appMsg', data.message || '更新失敗', true);
       return;
     }
+    state.expandedStuId = '';
     await loadDaySchedule();
     renderStudentDirectory();
     showMsg('appMsg', data.message, false);

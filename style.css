@@ -19,7 +19,43 @@ body {
   min-height: 100vh;
   color: var(--text);
   padding: 12px;
+  transition: background 0.3s ease;
 }
+
+/* ================= 學員專屬活力綠主題（登入後自動切換） ================= */
+body.student-theme {
+  background: linear-gradient(180deg, #bbf7d0 0%, #ecfdf5 220px, #f8fafc 100%);
+}
+body.student-theme .card {
+  box-shadow: 0 12px 30px rgba(6, 95, 70, 0.10);
+  border-color: #d1fae5;
+}
+body.student-theme .venue-title { color: #064e3b; }
+body.student-theme .badge { background: #d1fae5; color: #065f46; }
+body.student-theme .hero-box {
+  background: linear-gradient(135deg, #064e3b 0%, #059669 100%);
+  box-shadow: 0 8px 20px rgba(5, 150, 105, 0.25);
+}
+body.student-theme .hero-num { color: #fef08a; }
+body.student-theme .nav-btn.active {
+  background: #065f46;
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(6, 95, 70, 0.25);
+}
+body.student-theme .btn-primary {
+  background: linear-gradient(135deg, #10b981, #065f46);
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28);
+}
+body.student-theme .chip.active {
+  background: #059669;
+  border-color: #059669;
+}
+body.student-theme .coach-note-box {
+  background: #ecfdf5;
+  border-left-color: #10b981;
+  color: #065f46;
+}
+
 .container { max-width: 540px; margin: 0 auto; }
 
 .card {
@@ -199,6 +235,36 @@ input:focus, select:focus {
   background: #ffffff;
   box-shadow: 0 2px 6px rgba(15, 41, 66, 0.03);
 }
+
+/* 名冊手風琴折疊列 */
+.dir-row {
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  margin-bottom: 7px;
+  background: #ffffff;
+  overflow: hidden;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.dir-row.expanded {
+  border-color: #93c5fd;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.08);
+}
+.dir-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 11px 12px;
+  cursor: pointer;
+  user-select: none;
+}
+.dir-summary:active { background: #f8fafc; }
+.dir-chevron { font-size: 11px; color: var(--muted); margin-left: 2px; }
+.dir-detail {
+  padding: 10px 12px 12px;
+  background: #f8fafc;
+  border-top: 1px dashed var(--border);
+}
+
 .student-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
 .student-name { font-size: 15px; font-weight: 800; color: var(--navy); display: flex; align-items: center; gap: 5px; }
 .head-right { display: flex; align-items: center; gap: 5px; }
@@ -209,8 +275,8 @@ input:focus, select:focus {
 .guest-badge { background: #e0e7ff; color: #3730a3; font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 6px; }
 .unpaid-tag { background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 6px; }
 
-.admin-note-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
-.admin-note-row input { margin-bottom: 0; padding: 7px 9px; font-size: 13px; }
+.admin-note-row { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
+.admin-note-row input { margin-bottom: 0; padding: 7px 9px; font-size: 13px; background: #fff; }
 
 .status-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .status-btn {
