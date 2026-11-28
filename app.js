@@ -10,13 +10,15 @@ let state = {
   displayName: '',
   venueName: '',
   payMode: 'new',
-  stuDirFilter: 'ACTIVE', // 'ACTIVE' | 'ENDED'
+  stuDirFilter: 'ACTIVE',
+  selectedSchIdx: 0,
   scheduledDates: [],
   schedules: [],
   allStudents: [],
   activeRoster: [],
   attendanceMap: {},
-  noteMap: {}
+  noteMap: {},
+  openNoteMap: {} // 控制哪張卡片展開備註欄
 };
 
 window.addEventListener('DOMContentLoaded', function() {
@@ -33,7 +35,7 @@ window.addEventListener('DOMContentLoaded', function() {
     document.getElementById('venueCodeInput').value = urlVenue;
     document.getElementById('venueInputGroup').classList.add('hidden');
     const tip = document.getElementById('venueParamTip');
-    tip.textContent = `場館代碼：${urlVenue}`;
+    tip.textContent = `場館：${urlVenue}`;
     tip.classList.remove('hidden');
   } else if (savedVenue) {
     document.getElementById('venueCodeInput').value = savedVenue;
@@ -53,6 +55,13 @@ function toggleApiConfig() {
 function getLocalDateStr(addDays) {
   const d = new Date(Date.now() + addDays * 86400000);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+// 清理時間顯示（避免試算表回傳 Sat Dec 30 1899 10:00:00...）
+function cleanTimeLabel(raw) {
+  const s = String(raw || '').trim();
+  const match = s.match(/(\d{1,2}:\d{2})/);
+  return match ? match[1] : s;
 }
 
 function showMsg(elId, text, isError) {
@@ -89,7 +98,7 @@ function copyVenueShareLink() {
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(shareUrl).then(() => showMsg('appMsg', `已複製：${shareUrl}`, false));
   } else {
-    prompt('請複製本館專屬網址：', shareUrl);
+    prompt('請複製專屬網址：', shareUrl);
   }
 }
 
@@ -135,7 +144,7 @@ async function doLogin() {
     document.getElementById('appCard').classList.remove('hidden');
     document.getElementById('venueTitle').textContent = state.venueName;
 
-    const roleLabel = state.role === 'Admin' ? '場館管理' : (state.role === 'Coach' ? '教練' : '學員');
+    const roleLabel = state.role === 'Admin' ? '場館' : (state.role === 'Coach' ? '教練' : '學員');
     document.getElementById('userBadge').textContent = roleLabel;
     document.getElementById('welcomeText').textContent = state.displayName;
 
@@ -184,9 +193,7 @@ function switchAdminTab(tab) {
   document.getElementById('attendanceView').classList.toggle('hidden', tab !== 'att');
   document.getElementById('adminCoachTab').classList.toggle('hidden', tab !== 'coach');
 
-  if (tab === 'students') {
-    renderStudentDirectory();
-  }
+  if (tab === 'students') renderStudentDirectory();
 }
 
 function isStudentEnded_(stu) {
@@ -220,7 +227,7 @@ function renderStudentDirectory() {
 
   const box = document.getElementById('studentDirectoryList');
   if (filtered.length === 0) {
-    box.innerHTML = `<div class="student-item muted">此分類目前沒有符合的學員資料</div>`;
+    box.innerHTML = `<div class="student-item muted">目前無符合資料</div>`;
     return;
   }
 
@@ -237,24 +244,24 @@ function renderStudentDirectory() {
 
     const tagClass = ended ? 'remain-ended' : (remain <= 1 ? 'remain-low' : '');
     const nextActionStatus = ended ? 'ACTIVE' : 'ENDED';
-    const nextActionLabel = ended ? '恢復進行中' : '標記已結束';
+    const nextActionLabel = ended ? '恢復進行' : '設為結束';
 
     return `
       <div class="student-item">
         <div class="student-head">
           <div>
-            <div class="student-name">${name} <span class="muted">${escapeHtml(sid)}</span></div>
-            <div class="muted">${group}｜已上 ${attended} / 總購 ${purchased} 堂</div>
+            <div class="student-name">${name} <span class="muted">${group}</span></div>
+            <div class="muted">已上 ${attended} / 總購 ${purchased} 堂</div>
           </div>
-          <div class="tag-wrap">
-            <div class="remain-tag ${tagClass}">剩 ${remain} 堂</div>
-            ${unpaid > 0 ? `<div class="unpaid-tag">待收 $${unpaid}</div>` : ''}
+          <div class="head-right">
+            ${unpaid > 0 ? `<span class="unpaid-tag">欠 $${unpaid}</span>` : ''}
+            <span class="remain-tag ${tagClass}">剩 ${remain} 堂</span>
           </div>
         </div>
         <div class="dir-actions">
           ${phone
             ? `<a class="phone-link" href="tel:${escapeHtml(phone)}">📞 ${escapeHtml(phone)}</a>`
-            : `<span class="muted">未留電話</span>`}
+            : `<span class="muted">無電話</span>`}
           <div>
             <button type="button" class="btn-sm" onclick="quickRenewStudent('${escapeHtml(sid)}')">＋ 續購</button>
             <button type="button" class="btn-sm" onclick="changeStudentStatus('${escapeHtml(sid)}', '${nextActionStatus}')">${nextActionLabel}</button>
@@ -315,7 +322,7 @@ function generateScheduleDates() {
   const startStr = document.getElementById('schStartDate').value;
   const count = Number(document.getElementById('payAddLessons').value || 0);
   if (!startStr || count <= 0) {
-    showMsg('appMsg', '請先設定首堂日期與堂數', true);
+    showMsg('appMsg', '請設定首堂日期與堂數', true);
     return;
   }
 
@@ -323,7 +330,7 @@ function generateScheduleDates() {
     .map(el => Number(el.getAttribute('data-day')));
 
   if (activeDays.length === 0) {
-    showMsg('appMsg', '請至少選擇一天「每週上課日」', true);
+    showMsg('appMsg', '請選擇每週上課日', true);
     return;
   }
 
@@ -364,7 +371,7 @@ function renderScheduledTags() {
   const box = document.getElementById('scheduledDateTags');
   box.innerHTML = state.scheduledDates.map(d => `
     <span class="date-tag">
-      ${d}
+      ${d.slice(5)}
       <button type="button" onclick="removeScheduleDate('${d}')">×</button>
     </span>
   `).join('');
@@ -387,7 +394,7 @@ async function submitPayment() {
     amountPaid: Number(document.getElementById('payAmountPaid').value || 0),
     paymentMethod: document.getElementById('payMethodSelect').value,
     note: document.getElementById('payNoteInput').value.trim(),
-    timeSlot: document.getElementById('schTimeSlot').value.trim() || '10:00',
+    timeSlot: cleanTimeLabel(document.getElementById('schTimeSlot').value) || '10:00',
     scheduledDates: state.scheduledDates
   };
 
@@ -420,7 +427,7 @@ async function submitPayment() {
     showMsg('appMsg', '連線錯誤：' + err.message, true);
   } finally {
     btn.disabled = false;
-    btn.textContent = '確認報名入帳並排課';
+    btn.textContent = '確認報名並排課';
   }
 }
 
@@ -455,12 +462,28 @@ async function createCoachAccount() {
   }
 }
 
-// ================= 當天排課與點名扣課 =================
+// ================= 極簡點名板 =================
+function shiftAttDate(offsetDays) {
+  if (offsetDays === 0) {
+    document.getElementById('attDateInput').value = getLocalDateStr(0);
+  } else {
+    const cur = document.getElementById('attDateInput').value || getLocalDateStr(0);
+    const d = new Date(new Date(cur + 'T12:00:00').getTime() + offsetDays * 86400000);
+    document.getElementById('attDateInput').value =
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  loadDaySchedule();
+}
+
+function toggleWalkinBox() {
+  document.getElementById('walkinBox').classList.toggle('hidden');
+}
+
 async function loadDaySchedule() {
   hideMsg('appMsg');
   const classDate = document.getElementById('attDateInput').value;
   const listEl = document.getElementById('rosterList');
-  listEl.innerHTML = '<p class="muted">讀取當天排課中...</p>';
+  listEl.innerHTML = '<div class="muted">讀取中...</div>';
 
   try {
     const data = await callApi(state.apiUrl, {
@@ -483,41 +506,48 @@ async function loadDaySchedule() {
       const sid = escapeHtml(s.student_id);
       const name = escapeHtml(s.name);
       const rem = Number(s.remaining_lessons ?? 0);
-      return `<option value="${sid}">${name} (${sid})｜剩 ${rem} 堂</option>`;
+      return `<option value="${sid}">${name}（剩 ${rem} 堂）</option>`;
     }).join('');
 
     document.getElementById('payStudentSelect').innerHTML = stuOptions || '<option value="">尚無學員</option>';
-    document.getElementById('walkinStudentSelect').innerHTML = '<option value="">選擇臨時加插學員...</option>' + stuOptions;
+    document.getElementById('walkinStudentSelect').innerHTML = '<option value="">選擇學員...</option>' + stuOptions;
 
-    if (state.role === 'Admin') {
-      renderStudentDirectory();
-    }
+    if (state.role === 'Admin') renderStudentDirectory();
 
-    const schSelect = document.getElementById('scheduleSelect');
-    if (state.schedules.length === 0) {
-      schSelect.innerHTML = '<option value="-1">本日無預設排課（可下方臨時加人）</option>';
-      state.activeRoster = [];
-      state.attendanceMap = {};
-      state.noteMap = {};
-      renderRoster();
-      return;
-    }
-
-    schSelect.innerHTML = state.schedules.map((sch, idx) =>
-      `<option value="${idx}">${escapeHtml(sch.timeSlot)} ${escapeHtml(sch.classGroup)}（${sch.students.length}人）</option>`
-    ).join('');
-
-    onSelectSchedule();
+    state.selectedSchIdx = 0;
+    renderScheduleTabs();
+    selectScheduleTab(0);
   } catch (err) {
     listEl.innerHTML = '';
     showMsg('appMsg', '讀取錯誤：' + err.message, true);
   }
 }
 
-function onSelectSchedule() {
-  const idx = Number(document.getElementById('scheduleSelect').value);
+function renderScheduleTabs() {
+  const box = document.getElementById('scheduleTabs');
+  if (state.schedules.length === 0) {
+    box.innerHTML = `<span class="muted">本日無排課場次</span>`;
+    return;
+  }
+
+  box.innerHTML = state.schedules.map((sch, idx) => {
+    const cleanSlot = cleanTimeLabel(sch.timeSlot);
+    const activeCls = idx === state.selectedSchIdx ? 'active' : '';
+    return `
+      <button type="button" class="sch-tab ${activeCls}" onclick="selectScheduleTab(${idx})">
+        ${escapeHtml(cleanSlot)} ${escapeHtml(sch.classGroup)} (${sch.students.length})
+      </button>
+    `;
+  }).join('');
+}
+
+function selectScheduleTab(idx) {
+  state.selectedSchIdx = idx;
+  renderScheduleTabs();
+
   state.attendanceMap = {};
   state.noteMap = {};
+  state.openNoteMap = {};
 
   if (idx >= 0 && state.schedules[idx]) {
     state.activeRoster = [...state.schedules[idx].students];
@@ -529,6 +559,7 @@ function onSelectSchedule() {
     const sid = String(s.student_id || '');
     state.attendanceMap[sid] = s.hasLeaveToday ? 'LEAVE' : 'PRESENT';
     state.noteMap[sid] = s.hasLeaveToday ? '已線上請假' : '';
+    state.openNoteMap[sid] = Boolean(s.hasLeaveToday);
   });
 
   renderRoster();
@@ -552,11 +583,17 @@ function addWalkinStudent() {
   });
   state.attendanceMap[sid] = 'PRESENT';
   state.noteMap[sid] = '';
+  state.openNoteMap[sid] = false;
   renderRoster();
 }
 
 function setAttendanceStatus(sid, status) {
   state.attendanceMap[sid] = status;
+  renderRoster();
+}
+
+function toggleNoteDrawer(sid) {
+  state.openNoteMap[sid] = !state.openNoteMap[sid];
   renderRoster();
 }
 
@@ -573,7 +610,7 @@ function appendQuickNote(sid, tag) {
 function renderRoster() {
   const listEl = document.getElementById('rosterList');
   if (state.activeRoster.length === 0) {
-    listEl.innerHTML = '<div class="student-item muted">此日期/場次目前無排定學員，可使用下方「＋ 臨時加人」。</div>';
+    listEl.innerHTML = '<div class="student-item muted">無排定學員，可點下方「＋ 現場臨時加人」</div>';
     return;
   }
 
@@ -583,21 +620,26 @@ function renderRoster() {
     const remain = Number(s.remaining_lessons ?? 0);
     const unpaid = Number(s.unpaid_amount ?? 0);
     const curStatus = state.attendanceMap[sid] || 'PRESENT';
-    const curNote = escapeHtml(state.noteMap[sid] || '');
+    const curNote = (state.noteMap[sid] || '').trim();
+    const isNoteOpen = Boolean(state.openNoteMap[sid]);
     const lowClass = remain <= 1 ? 'remain-low' : '';
 
     return `
       <div class="student-item">
         <div class="student-head">
-          <div>
-            <div class="student-name">${name} <span class="muted">${escapeHtml(sid)}</span></div>
-            ${s.hasLeaveToday ? '<span class="leave-badge">已預先請假</span>' : ''}
+          <div class="student-name">
+            ${name}
+            ${s.hasLeaveToday ? '<span class="leave-badge">已請假</span>' : ''}
           </div>
-          <div class="tag-wrap">
-            <div class="remain-tag ${lowClass}">剩 ${remain} 堂</div>
-            ${unpaid > 0 ? `<div class="unpaid-tag">待收 $${unpaid}</div>` : ''}
+          <div class="head-right">
+            ${unpaid > 0 ? `<span class="unpaid-tag">欠 $${unpaid}</span>` : ''}
+            <span class="remain-tag ${lowClass}">剩 ${remain}</span>
+            <button type="button" class="note-toggle ${curNote ? 'has-note' : ''}" onclick="toggleNoteDrawer('${sid}')">
+              📝 ${curNote ? '已填' : '備註'}
+            </button>
           </div>
         </div>
+
         <div class="status-group">
           <button type="button" class="status-btn ${curStatus === 'PRESENT' ? 'active-PRESENT' : ''}"
             onclick="setAttendanceStatus('${sid}', 'PRESENT')">出席 -1</button>
@@ -606,10 +648,15 @@ function renderRoster() {
           <button type="button" class="status-btn ${curStatus === 'ABSENT' ? 'active-ABSENT' : ''}"
             onclick="setAttendanceStatus('${sid}', 'ABSENT')">曠課 -1</button>
         </div>
-        <div class="chip-row">
-          ${QUICK_NOTES.map(t => `<button type="button" class="chip" onclick="appendQuickNote('${sid}', '${t}')">${t}</button>`).join('')}
-        </div>
-        <input type="text" class="note-input" placeholder="授課備註（選填）" value="${curNote}" oninput="setStudentNote('${sid}', this.value)" />
+
+        ${isNoteOpen ? `
+          <div class="note-drawer">
+            <div class="chip-row">
+              ${QUICK_NOTES.map(t => `<button type="button" class="chip" onclick="appendQuickNote('${sid}', '${t}')">${t}</button>`).join('')}
+            </div>
+            <input type="text" class="note-input" placeholder="輸入備註..." value="${escapeHtml(curNote)}" oninput="setStudentNote('${sid}', this.value)" />
+          </div>
+        ` : ''}
       </div>
     `;
   }).join('');
@@ -619,12 +666,11 @@ async function submitAttendance() {
   hideMsg('appMsg');
   const classDate = document.getElementById('attDateInput').value;
   if (!classDate || state.activeRoster.length === 0) {
-    showMsg('appMsg', '沒有可送出的點名名單', true);
+    showMsg('appMsg', '沒有可送出的名單', true);
     return;
   }
 
-  const idx = Number(document.getElementById('scheduleSelect').value);
-  const sch = (idx >= 0 && state.schedules[idx]) ? state.schedules[idx] : { classGroup: '一般課程', timeSlot: '' };
+  const sch = state.schedules[state.selectedSchIdx] || { classGroup: '一般課程', timeSlot: '' };
 
   const records = state.activeRoster.map(s => {
     const sid = String(s.student_id || '');
@@ -647,7 +693,7 @@ async function submitAttendance() {
       payload: {
         classDate: classDate,
         classGroup: sch.classGroup,
-        timeSlot: sch.timeSlot,
+        timeSlot: cleanTimeLabel(sch.timeSlot),
         records: records
       }
     });
@@ -663,7 +709,7 @@ async function submitAttendance() {
     showMsg('appMsg', '連線錯誤：' + err.message, true);
   } finally {
     btn.disabled = false;
-    btn.textContent = '確認送出點名扣課';
+    btn.textContent = '送出點名';
   }
 }
 
@@ -700,20 +746,20 @@ async function loadStudentStatus() {
     }
 
     const cutoff = data.cutoffHours ?? 12;
-    document.getElementById('leaveRuleTip').textContent = `請最晚於開課前 ${cutoff} 小時送出請假（不扣堂）`;
+    document.getElementById('leaveRuleTip').textContent = `最晚開課前 ${cutoff} 小時請假（不扣堂）`;
 
     const stu = data.student;
     const unpaid = Number(stu.unpaid_amount ?? 0);
     sumEl.innerHTML = `
-      <div>${escapeHtml(stu.name)}｜${escapeHtml(stu.class_group || '')}</div>
+      <div style="font-size:13px;opacity:0.9;">${escapeHtml(stu.name)}｜${escapeHtml(stu.class_group || '')}</div>
       <div class="hero-num">剩餘 ${stu.remaining_lessons ?? 0} 堂</div>
-      <div style="font-size:13px;opacity:0.9;">已購 ${stu.purchased_lessons ?? 0} 堂 ／ 已上 ${stu.attended_lessons ?? 0} 堂</div>
-      ${unpaid > 0 ? `<div style="margin-top:6px;background:#fef3c7;color:#92400e;padding:4px 8px;border-radius:6px;display:inline-block;font-size:12px;font-weight:700;">待繳 $${unpaid}</div>` : ''}
+      <div style="font-size:12px;opacity:0.85;">已購 ${stu.purchased_lessons ?? 0} ／ 已上 ${stu.attended_lessons ?? 0} 堂</div>
+      ${unpaid > 0 ? `<div style="margin-top:6px;background:#fef3c7;color:#92400e;padding:3px 8px;border-radius:6px;display:inline-block;font-size:12px;font-weight:700;">待繳 $${unpaid}</div>` : ''}
     `;
 
     recEl.innerHTML = (data.records || []).map(r => `
       <div class="student-item" style="padding:10px;">
-        <div>${escapeHtml(r.class_date)} ${escapeHtml(r.time_slot || '')}｜<b>${escapeHtml(r.status)}</b>（扣 ${r.deduct_lessons} 堂）</div>
+        <div>${escapeHtml(r.class_date)} ${escapeHtml(cleanTimeLabel(r.time_slot))}｜<b>${escapeHtml(r.status)}</b>（扣 ${r.deduct_lessons} 堂）</div>
         ${r.coach_note ? `<div class="coach-note-box">${escapeHtml(r.coach_note)}</div>` : ''}
       </div>
     `).join('') || '<p class="muted">尚無紀錄</p>';
