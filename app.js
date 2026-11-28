@@ -63,7 +63,7 @@ window.addEventListener('DOMContentLoaded', function() {
   document.getElementById('singleAddDate').value = today;
   document.getElementById('leaveDateInput').value = getLocalDateStr(1);
 
-  renderEnrollPlans();
+  renderEnrollPlans(false);
   updateFeeSummaryBadge();
   syncEnrollReadyState();
 });
@@ -238,7 +238,7 @@ function switchAdminTab(tab) {
   if (tab === 'sys') renderSettingsPlanEditor();
 }
 
-// ================= 預設課程管理（設定頁 ＋ 報名頁） =================
+// ================= 預設課程管理（4 組預設課程 ＋ 1 顆自由課同列） =================
 async function loadCoursePlans() {
   if (state.role !== 'Admin') return;
   try {
@@ -249,25 +249,35 @@ async function loadCoursePlans() {
     });
     if (data.ok && Array.isArray(data.plans) && data.plans.length > 0) {
       state.coursePlans = data.plans;
-      renderEnrollPlans();
+      renderEnrollPlans(false);
       renderSettingsPlanEditor();
     }
   } catch (err) {}
 }
 
-function renderEnrollPlans() {
+function renderEnrollPlans(isCustomSelected) {
   const grid = document.getElementById('enrollPlanGrid');
   if (!grid) return;
   const curName = document.getElementById('payPlanInput').value.trim();
+  const plansToShow = state.coursePlans.slice(0, 4);
 
-  grid.innerHTML = state.coursePlans.map((p, i) => {
-    const activeCls = (p.name === curName) ? 'active' : '';
+  const presetHtml = plansToShow.map((p, i) => {
+    const activeCls = (!isCustomSelected && p.name === curName) ? 'active' : '';
     return `
       <button type="button" class="plan-btn ${activeCls}" onclick="applyPlanByIndex(${i})">
         <span>${escapeHtml(p.name)}</span><strong>$${Number(p.price).toLocaleString()}</strong>
       </button>
     `;
   }).join('');
+
+  const customActiveCls = isCustomSelected ? 'active' : '';
+  const customHtml = `
+    <button id="customPlanBtn" type="button" class="plan-btn custom-btn ${customActiveCls}" onclick="selectCustomPlan()">
+      <span>✏️ 自由課</span><strong>自訂</strong>
+    </button>
+  `;
+
+  grid.innerHTML = presetHtml + customHtml;
 }
 
 function applyPlanByIndex(idx) {
@@ -278,20 +288,17 @@ function applyPlanByIndex(idx) {
   document.getElementById('payAmountDue').value = p.price;
   document.getElementById('payAmountPaid').value = p.price;
 
-  document.getElementById('customPlanBtn').classList.remove('active');
-  renderEnrollPlans();
+  renderEnrollPlans(false);
   updateFeeSummaryBadge();
 }
 
-// 自由填入模式：選取並展開費用明細抽屜，方便直接自訂課程名稱、堂數與金額
 function selectCustomPlan() {
-  document.querySelectorAll('#enrollPlanGrid .plan-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById('customPlanBtn').classList.add('active');
   document.getElementById('payPlanInput').value = '';
   document.getElementById('payAddLessons').value = 1;
   document.getElementById('payAmountDue').value = '';
   document.getElementById('payAmountPaid').value = '';
   document.getElementById('feeDetailDrawer').classList.remove('hidden');
+  renderEnrollPlans(true);
   document.getElementById('payPlanInput').focus();
   updateFeeSummaryBadge();
 }
@@ -361,7 +368,7 @@ async function saveCoursePlans() {
       return;
     }
     state.coursePlans = data.plans || plans;
-    renderEnrollPlans();
+    renderEnrollPlans(false);
     renderSettingsPlanEditor();
     showMsg('appMsg', data.message, false);
   } catch (err) {
@@ -650,7 +657,7 @@ function syncEnrollReadyState() {
 }
 
 function updateFeeSummaryBadge() {
-  const plan = document.getElementById('payPlanInput').value.trim() || '自訂';
+  const plan = document.getElementById('payPlanInput').value.trim() || '自由課';
   const lessons = Number(document.getElementById('payAddLessons').value || 0);
   const due = Number(document.getElementById('payAmountDue').value || 0);
   const method = document.getElementById('payMethodSelect').value || '現金';
@@ -738,7 +745,7 @@ async function submitPayment() {
     return;
   }
 
-  const planNameVal = document.getElementById('payPlanInput').value.trim() || '自訂方案';
+  const planNameVal = document.getElementById('payPlanInput').value.trim() || '自由課';
   const phoneVal = formatPhoneDisplay(document.getElementById('newStuPhone').value);
 
   const payload = {

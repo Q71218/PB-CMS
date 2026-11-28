@@ -232,25 +232,63 @@ input:focus, select:focus {
 .seg-btn.active { background: var(--primary); color: #fff; }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
-.plan-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 4px; }
+.plan-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin-bottom: 6px;
+}
+
 .plan-btn {
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
+  justify-content: center;
   align-items: center;
+  text-align: center;
   background: #f8fafc;
   border: 1px solid #cbd5e1;
-  border-radius: 12px;
-  padding: 10px 11px;
-  font-size: 13px;
+  border-radius: 11px;
+  padding: 8px 4px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--navy);
   cursor: pointer;
+  min-width: 0;
 }
-.plan-btn strong { color: var(--court); }
+.plan-btn span {
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.plan-btn strong {
+  color: var(--court);
+  font-size: 12px;
+  margin-top: 2px;
+  white-space: nowrap;
+}
 .plan-btn.active {
   background: #ecfdf5;
   border-color: var(--court);
   box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.16);
+}
+.btn-custom {
+  width: 100%;
+  margin-top: 4px;
+  background: #f8fafc;
+  color: #334155;
+  border: 1px dashed #94a3b8;
+  padding: 8px 10px;
+  font-size: 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 700;
+}
+.btn-custom.active {
+  background: #fef3c7;
+  color: #92400e;
+  border-style: solid;
+  border-color: #f59e0b;
 }
 
 /* 設定頁課程編輯列 */
