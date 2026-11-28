@@ -48,13 +48,13 @@
           <button id="navSys" type="button" class="btn nav-btn" onclick="switchAdminTab('sys')">⚙️ 設定</button>
         </div>
 
-        <!-- 1-A. 💰 報名（抽屜式分層） -->
+        <!-- 1-A. 💰 報名 -->
         <div id="adminEnrollTab" class="tab-panel panel-enroll">
           <div class="section-banner banner-enroll">
             <span>💰 學員報名與購課入帳</span>
           </div>
 
-          <!-- 第一層：身分與課程方案 -->
+          <!-- 第一層：身分與課程方案（含自由填入） -->
           <div class="drawer-card">
             <div class="seg-2">
               <button id="modeNewBtn" type="button" class="btn seg-btn active" onclick="setPayMode('new')">＋ 新學員</button>
@@ -77,22 +77,12 @@
               </label>
             </div>
 
-            <div class="drawer-divider">選擇預設課程</div>
+            <div class="drawer-divider">選擇課程（由「⚙️ 設定」管理預設課程）</div>
 
-            <div class="plan-grid">
-              <button type="button" class="plan-btn" data-plan="單堂體驗" onclick="applyPlan('單堂體驗', 1, 500)">
-                <span>單堂體驗</span><strong>$500</strong>
-              </button>
-              <button type="button" class="plan-btn" data-plan="4堂期課" onclick="applyPlan('4堂期課', 4, 2200)">
-                <span>4 堂期課</span><strong>$2,200</strong>
-              </button>
-              <button type="button" class="plan-btn" data-plan="8堂期課" onclick="applyPlan('8堂期課', 8, 4000)">
-                <span>8 堂期課</span><strong>$4,000</strong>
-              </button>
-              <button type="button" class="plan-btn" data-plan="一對一私教" onclick="applyPlan('一對一私教', 1, 1200)">
-                <span>一對一私教</span><strong>$1,200</strong>
-              </button>
-            </div>
+            <div id="enrollPlanGrid" class="plan-grid"></div>
+            <button id="customPlanBtn" type="button" class="btn btn-custom" onclick="selectCustomPlan()">
+              ✏️ 自由填入（自訂課程名稱、堂數與金額）
+            </button>
           </div>
 
           <!-- 第二層抽屜：選定課程費用與收款資訊 -->
@@ -103,7 +93,7 @@
 
           <div id="feeDetailDrawer" class="drawer-body hidden">
             <div class="grid-2">
-              <input id="payPlanInput" type="text" value="8堂期課" placeholder="方案名稱" oninput="updateFeeSummaryBadge()" />
+              <input id="payPlanInput" type="text" value="8堂期課" placeholder="課程名稱" oninput="updateFeeSummaryBadge()" />
               <input id="payAddLessons" type="number" min="1" value="8" placeholder="堂數" oninput="updateFeeSummaryBadge()" />
             </div>
 
@@ -257,10 +247,19 @@
           <div id="coachListBox"></div>
         </div>
 
-        <!-- 1-D. ⚙️ 設定 -->
+        <!-- 1-D. ⚙️ 設定（預設課程管理 ＋ 專屬連結 ＋ API 連線） -->
         <div id="adminSysTab" class="tab-panel panel-sys hidden">
           <div class="section-banner banner-sys">
             <span>⚙️ 場館與系統設定</span>
+          </div>
+
+          <div class="box-panel">
+            <div class="panel-head">🎾 預設課程方案設定</div>
+            <div id="settingsPlanEditorList"></div>
+            <div class="grid-2" style="margin-top:6px;">
+              <button type="button" class="btn btn-ghost" onclick="addSettingPlanRow()">＋ 新增一組課程</button>
+              <button type="button" class="btn btn-ok" onclick="saveCoursePlans()">儲存課程設定</button>
+            </div>
           </div>
 
           <div class="share-row">

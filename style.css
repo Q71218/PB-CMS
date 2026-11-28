@@ -22,7 +22,6 @@ body {
   transition: background 0.3s ease;
 }
 
-/* 學員專屬活力綠主題 */
 body.student-theme {
   background: linear-gradient(180deg, #bbf7d0 0%, #ecfdf5 220px, #f8fafc 100%);
 }
@@ -113,6 +112,21 @@ input:focus, select:focus {
   box-shadow: 0 4px 12px rgba(22, 163, 74, 0.22);
 }
 .btn-sub { width: 100%; background: #e0f2fe; color: #0369a1; margin-bottom: 8px; padding: 10px; font-size: 13px; }
+.btn-custom {
+  width: 100%;
+  margin-top: 6px;
+  background: #f8fafc;
+  color: #334155;
+  border: 1px dashed #94a3b8;
+  padding: 9px 10px;
+  font-size: 13px;
+}
+.btn-custom.active {
+  background: #fef3c7;
+  color: #92400e;
+  border-style: solid;
+  border-color: #f59e0b;
+}
 .btn-ghost { background: #f1f5f9; color: var(--text); padding: 8px 11px; font-size: 12px; white-space: nowrap; }
 .btn-xs { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
 .btn-sm {
@@ -163,7 +177,6 @@ input:focus, select:focus {
 .banner-coach { background: linear-gradient(90deg, #fefce8, #fef08a); color: #854d0e; border-left: 4px solid #eab308; }
 .banner-sys { background: linear-gradient(90deg, #f1f5f9, #e2e8f0); color: #334155; border-left: 4px solid #475569; }
 
-/* 抽屜式分層卡片 */
 .drawer-card {
   border: 1px solid var(--border);
   border-radius: 15px;
@@ -239,6 +252,16 @@ input:focus, select:focus {
   border-color: var(--court);
   box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.16);
 }
+
+/* 設定頁課程編輯列 */
+.plan-edit-row {
+  display: grid;
+  grid-template-columns: 1.4fr 0.7fr 0.9fr auto;
+  gap: 5px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.plan-edit-row input { margin-bottom: 0; padding: 8px 8px; font-size: 13px; }
 
 .date-bar { display: flex; gap: 5px; align-items: center; margin-bottom: 8px; }
 .date-bar input { margin-bottom: 0; flex: 1; padding: 8px 10px; font-size: 14px; }

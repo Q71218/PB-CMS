@@ -1,5 +1,12 @@
 const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwDMvl8S9aR_kjMpiYDK7ww610Fc58gnFtztDdvnPBvDlWq2gJlkuAXdD9rGy74k_IW/exec';
 
+const DEFAULT_COURSE_PLANS = [
+  { name: '單堂體驗', lessons: 1, price: 500 },
+  { name: '4堂期課', lessons: 4, price: 2200 },
+  { name: '8堂期課', lessons: 8, price: 4000 },
+  { name: '一對一私教', lessons: 1, price: 1200 }
+];
+
 const QUICK_NOTES = ['正手穩定', '反拍進步', '截擊加強', '發球過淺', '步伐積極'];
 
 let state = {
@@ -14,6 +21,8 @@ let state = {
   stuDirFilter: 'ACTIVE',
   expandedStuId: '',
   selectedSchIdx: 0,
+  coursePlans: [...DEFAULT_COURSE_PLANS],
+  draftPlans: [],
   scheduledDates: [],
   quickSchTargetId: '',
   quickSchDates: [],
@@ -54,6 +63,7 @@ window.addEventListener('DOMContentLoaded', function() {
   document.getElementById('singleAddDate').value = today;
   document.getElementById('leaveDateInput').value = getLocalDateStr(1);
 
+  renderEnrollPlans();
   updateFeeSummaryBadge();
   syncEnrollReadyState();
 });
@@ -185,7 +195,7 @@ async function doLogin() {
     if (state.role === 'Admin') {
       document.getElementById('adminView').classList.remove('hidden');
       switchAdminTab('enroll');
-      await Promise.all([loadDaySchedule(), loadCoaches()]);
+      await Promise.all([loadDaySchedule(), loadCoaches(), loadCoursePlans()]);
     } else if (state.role === 'Coach') {
       document.getElementById('attendanceView').classList.remove('hidden');
       await loadDaySchedule();
@@ -225,8 +235,141 @@ function switchAdminTab(tab) {
 
   if (tab === 'students') renderStudentDirectory();
   if (tab === 'coach') loadCoaches();
+  if (tab === 'sys') renderSettingsPlanEditor();
 }
 
+// ================= 預設課程管理（設定頁 ＋ 報名頁） =================
+async function loadCoursePlans() {
+  if (state.role !== 'Admin') return;
+  try {
+    const data = await callApi(state.apiUrl, {
+      action: 'getCoursePlans',
+      venueCode: state.venueCode,
+      token: state.token
+    });
+    if (data.ok && Array.isArray(data.plans) && data.plans.length > 0) {
+      state.coursePlans = data.plans;
+      renderEnrollPlans();
+      renderSettingsPlanEditor();
+    }
+  } catch (err) {}
+}
+
+function renderEnrollPlans() {
+  const grid = document.getElementById('enrollPlanGrid');
+  if (!grid) return;
+  const curName = document.getElementById('payPlanInput').value.trim();
+
+  grid.innerHTML = state.coursePlans.map((p, i) => {
+    const activeCls = (p.name === curName) ? 'active' : '';
+    return `
+      <button type="button" class="plan-btn ${activeCls}" onclick="applyPlanByIndex(${i})">
+        <span>${escapeHtml(p.name)}</span><strong>$${Number(p.price).toLocaleString()}</strong>
+      </button>
+    `;
+  }).join('');
+}
+
+function applyPlanByIndex(idx) {
+  const p = state.coursePlans[idx];
+  if (!p) return;
+  document.getElementById('payPlanInput').value = p.name;
+  document.getElementById('payAddLessons').value = p.lessons;
+  document.getElementById('payAmountDue').value = p.price;
+  document.getElementById('payAmountPaid').value = p.price;
+
+  document.getElementById('customPlanBtn').classList.remove('active');
+  renderEnrollPlans();
+  updateFeeSummaryBadge();
+}
+
+// 自由填入模式：選取並展開費用明細抽屜，方便直接自訂課程名稱、堂數與金額
+function selectCustomPlan() {
+  document.querySelectorAll('#enrollPlanGrid .plan-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('customPlanBtn').classList.add('active');
+  document.getElementById('payPlanInput').value = '';
+  document.getElementById('payAddLessons').value = 1;
+  document.getElementById('payAmountDue').value = '';
+  document.getElementById('payAmountPaid').value = '';
+  document.getElementById('feeDetailDrawer').classList.remove('hidden');
+  document.getElementById('payPlanInput').focus();
+  updateFeeSummaryBadge();
+}
+
+function renderSettingsPlanEditor() {
+  const box = document.getElementById('settingsPlanEditorList');
+  if (!box) return;
+  state.draftPlans = state.coursePlans.map(p => ({ ...p }));
+
+  box.innerHTML = state.draftPlans.map((p, idx) => `
+    <div class="plan-edit-row">
+      <input type="text" placeholder="課程名稱" value="${escapeHtml(p.name)}" onchange="state.draftPlans[${idx}].name = this.value" />
+      <input type="number" min="1" placeholder="堂數" value="${Number(p.lessons)}" onchange="state.draftPlans[${idx}].lessons = Number(this.value || 1)" />
+      <input type="number" min="0" placeholder="金額" value="${Number(p.price)}" onchange="state.draftPlans[${idx}].price = Number(this.value || 0)" />
+      <button type="button" class="btn-sm" onclick="removeSettingPlanRow(${idx})">×</button>
+    </div>
+  `).join('');
+}
+
+function addSettingPlanRow() {
+  state.draftPlans.push({ name: '', lessons: 1, price: 500 });
+  const box = document.getElementById('settingsPlanEditorList');
+  const idx = state.draftPlans.length - 1;
+  const row = document.createElement('div');
+  row.className = 'plan-edit-row';
+  row.innerHTML = `
+    <input type="text" placeholder="課程名稱" onchange="state.draftPlans[${idx}].name = this.value" />
+    <input type="number" min="1" placeholder="堂數" value="1" onchange="state.draftPlans[${idx}].lessons = Number(this.value || 1)" />
+    <input type="number" min="0" placeholder="金額" value="500" onchange="state.draftPlans[${idx}].price = Number(this.value || 0)" />
+    <button type="button" class="btn-sm" onclick="this.parentElement.remove()">×</button>
+  `;
+  box.appendChild(row);
+}
+
+function removeSettingPlanRow(idx) {
+  state.draftPlans.splice(idx, 1);
+  state.coursePlans = state.draftPlans.filter(p => String(p.name || '').trim() !== '');
+  renderSettingsPlanEditor();
+}
+
+async function saveCoursePlans() {
+  hideMsg('appMsg');
+  const rows = Array.from(document.querySelectorAll('#settingsPlanEditorList .plan-edit-row'));
+  const plans = rows.map(r => {
+    const inputs = r.querySelectorAll('input');
+    return {
+      name: inputs[0].value.trim(),
+      lessons: Math.max(1, Number(inputs[1].value || 1)),
+      price: Math.max(0, Number(inputs[2].value || 0))
+    };
+  }).filter(p => Boolean(p.name));
+
+  if (plans.length === 0) {
+    showMsg('appMsg', '請至少填寫一組課程名稱', true);
+    return;
+  }
+
+  try {
+    const data = await callApi(state.apiUrl, {
+      action: 'saveCoursePlans',
+      venueCode: state.venueCode,
+      token: state.token,
+      payload: { plans }
+    });
+    if (!data.ok) {
+      showMsg('appMsg', data.message || '儲存失敗', true);
+      return;
+    }
+    state.coursePlans = data.plans || plans;
+    renderEnrollPlans();
+    renderSettingsPlanEditor();
+    showMsg('appMsg', data.message, false);
+  } catch (err) {
+    showMsg('appMsg', '連線錯誤：' + err.message, true);
+  }
+}
+
+// ================= 學員名冊 =================
 function isStudentEnded_(stu) {
   const st = String(stu.status || 'ACTIVE').trim().toUpperCase();
   const rem = Number(stu.remaining_lessons ?? 0);
@@ -478,7 +621,7 @@ async function changeStudentStatus(sid, nextStatus) {
   }
 }
 
-// ================= 報名與續購（預設空白防誤觸 + 抽屜分層） =================
+// ================= 報名與續購 =================
 function setPayMode(mode) {
   state.payMode = mode;
   document.getElementById('modeNewBtn').classList.toggle('active', mode === 'new');
@@ -506,25 +649,14 @@ function syncEnrollReadyState() {
   }
 }
 
-function applyPlan(name, lessons, fee) {
-  document.getElementById('payPlanInput').value = name;
-  document.getElementById('payAddLessons').value = lessons;
-  document.getElementById('payAmountDue').value = fee;
-  document.getElementById('payAmountPaid').value = fee;
-
-  document.querySelectorAll('.plan-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.getAttribute('data-plan') === name);
-  });
-  updateFeeSummaryBadge();
-}
-
 function updateFeeSummaryBadge() {
+  const plan = document.getElementById('payPlanInput').value.trim() || '自訂';
   const lessons = Number(document.getElementById('payAddLessons').value || 0);
   const due = Number(document.getElementById('payAmountDue').value || 0);
   const method = document.getElementById('payMethodSelect').value || '現金';
   const badge = document.getElementById('feeSummaryBadge');
   if (badge) {
-    badge.textContent = `${lessons}堂 · $${due.toLocaleString()} · ${method} ▼`;
+    badge.textContent = `${plan} · ${lessons}堂 · $${due.toLocaleString()} · ${method} ▼`;
   }
 }
 
@@ -606,6 +738,7 @@ async function submitPayment() {
     return;
   }
 
+  const planNameVal = document.getElementById('payPlanInput').value.trim() || '自訂方案';
   const phoneVal = formatPhoneDisplay(document.getElementById('newStuPhone').value);
 
   const payload = {
@@ -616,7 +749,7 @@ async function submitPayment() {
     classGroup: document.getElementById('newStuGroup').value.trim(),
     adminNote: document.getElementById('newStuAdminNote').value.trim(),
     createLogin: document.getElementById('createLoginCheck').checked,
-    planName: document.getElementById('payPlanInput').value.trim(),
+    planName: planNameVal,
     addLessons: Number(document.getElementById('payAddLessons').value || 0),
     amountDue: Number(document.getElementById('payAmountDue').value || 0),
     amountPaid: Number(document.getElementById('payAmountPaid').value || 0),
