@@ -54,6 +54,10 @@ window.addEventListener('DOMContentLoaded', function() {
   document.getElementById('leaveDateInput').value = getLocalDateStr(1);
 });
 
+function toggleSection(id) {
+  document.getElementById(id).classList.toggle('hidden');
+}
+
 function getLocalDateStr(addDays) {
   const d = new Date(Date.now() + addDays * 86400000);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -65,9 +69,10 @@ function cleanTimeLabel(raw) {
   return match ? match[1] : s;
 }
 
-// 台灣手機 9 碼開頭為 9 時自動補回 0
+// 強制保留開頭 0（台灣手機 9 碼開頭為 9 時自動補 0）
 function formatPhoneDisplay(raw) {
-  let s = String(raw || '').trim();
+  let s = String(raw || '').trim().replace(/\s+/g, '');
+  if (!s) return '';
   if (/^9\d{8}$/.test(s)) s = '0' + s;
   return s;
 }
@@ -108,7 +113,7 @@ function saveApiConfig() {
   }
   localStorage.setItem('pb_api_url', val);
   state.apiUrl = val;
-  showMsg('appMsg', '已更新 IT API 連線網址', false);
+  showMsg('appMsg', '已儲存 API 設定', false);
 }
 
 function copyVenueShareLink() {
@@ -186,7 +191,7 @@ async function doLogin() {
     showMsg('loginMsg', '連線錯誤：' + err.message, true);
   } finally {
     btn.disabled = false;
-    btn.textContent = '登入';
+    btn.textContent = '立即登入';
   }
 }
 
@@ -198,12 +203,11 @@ function doLogout() {
   document.getElementById('loginCard').classList.remove('hidden');
 }
 
-// ================= 場館管理員功能 =================
+// ================= 場館管理員 5 分頁切換 =================
 function switchAdminTab(tab) {
   hideMsg('appMsg');
   ['Enroll', 'Students', 'Att', 'Coach', 'Sys'].forEach(k => {
-    const key = k.toLowerCase();
-    document.getElementById('nav' + k).classList.toggle('active', tab === key);
+    document.getElementById('nav' + k).classList.toggle('active', tab === k.toLowerCase());
   });
 
   document.getElementById('adminEnrollTab').classList.toggle('hidden', tab !== 'enroll');
@@ -281,7 +285,6 @@ function renderStudentDirectory() {
           </div>
         </div>
 
-        <!-- 館場人員專屬備註列 -->
         <div class="admin-note-row">
           <input id="anote_${escapeHtml(sid)}" type="text" placeholder="館方備註..." value="${adminNote}" />
           <button type="button" class="btn-sm" onclick="saveAdminStudentNote('${escapeHtml(sid)}')">儲存</button>
@@ -324,7 +327,6 @@ async function saveAdminStudentNote(sid) {
   }
 }
 
-// 補排課功能（給先付款尚未排課的學員使用）
 function openQuickSchedule(sid, name, group, remain) {
   state.quickSchTargetId = sid;
   state.quickSchDates = [];
@@ -550,11 +552,11 @@ async function submitPayment() {
     showMsg('appMsg', '連線錯誤：' + err.message, true);
   } finally {
     btn.disabled = false;
-    btn.textContent = '確認報名入帳';
+    btn.textContent = '確認入帳';
   }
 }
 
-// ================= 教練清單與帳號管理 =================
+// ================= 教練清單、新增與修改 =================
 async function loadCoaches() {
   if (state.role !== 'Admin') return;
   const box = document.getElementById('coachListBox');
@@ -571,10 +573,10 @@ async function loadCoaches() {
       return;
     }
     state.coaches = data.coaches || [];
-    document.getElementById('coachListHeader').textContent = `本館教練清單（${state.venueName}｜共 ${state.coaches.length} 位）`;
+    document.getElementById('coachListHeader').textContent = `教練清單（${state.coaches.length} 位）`;
 
     if (state.coaches.length === 0) {
-      box.innerHTML = '<div class="student-item muted">本館尚未建立教練帳號</div>';
+      box.innerHTML = '<div class="student-item muted">尚未建立教練</div>';
       return;
     }
 
@@ -582,11 +584,12 @@ async function loadCoaches() {
       <div class="student-item">
         <div class="student-head" style="margin-bottom:0;">
           <div>
-            <div class="student-name">${escapeHtml(c.displayName)} <span class="muted">帳號：${escapeHtml(c.account)}</span></div>
-            <div class="muted">負責班別：${escapeHtml(c.assignedClasses)}</div>
+            <div class="student-name">${escapeHtml(c.displayName)} <span class="muted">${escapeHtml(formatPhoneDisplay(c.account))}</span></div>
+            <div class="muted">班別：${escapeHtml(c.assignedClasses)}</div>
           </div>
           <div class="head-right">
-            <span class="remain-tag ${c.isActive ? '' : 'remain-ended'}">${c.isActive ? '啟用中' : '已停用'}</span>
+            <span class="remain-tag ${c.isActive ? '' : 'remain-ended'}">${c.isActive ? '啟用' : '停用'}</span>
+            <button type="button" class="btn-sm" onclick="startEditCoach('${escapeHtml(c.userId)}')">✏️ 修改</button>
             <button type="button" class="btn-sm" onclick="toggleCoachActive('${escapeHtml(c.userId)}', ${!c.isActive})">
               ${c.isActive ? '停用' : '啟用'}
             </button>
@@ -599,9 +602,56 @@ async function loadCoaches() {
   }
 }
 
+function startEditCoach(userId) {
+  const c = state.coaches.find(item => String(item.userId) === String(userId));
+  if (!c) return;
+  document.getElementById('editCoachId').value = c.userId;
+  document.getElementById('editCoachTitle').textContent = `✏️ 修改教練（帳號：${c.account}）`;
+  document.getElementById('editCoachName').value = c.displayName;
+  document.getElementById('editCoachClasses').value = c.assignedClasses;
+  document.getElementById('editCoachPin').value = '';
+  document.getElementById('editCoachPanel').classList.remove('hidden');
+  document.getElementById('editCoachPanel').scrollIntoView({ behavior: 'smooth' });
+}
+
+function cancelEditCoach() {
+  document.getElementById('editCoachPanel').classList.add('hidden');
+}
+
+async function submitEditCoach() {
+  hideMsg('appMsg');
+  const userId = document.getElementById('editCoachId').value.trim();
+  const displayName = document.getElementById('editCoachName').value.trim();
+  const assignedClasses = document.getElementById('editCoachClasses').value.trim() || 'ALL';
+  const pin = document.getElementById('editCoachPin').value.trim();
+
+  if (!userId || !displayName) {
+    showMsg('appMsg', '請填寫顯示名稱', true);
+    return;
+  }
+
+  try {
+    const data = await callApi(state.apiUrl, {
+      action: 'updateCoachAccount',
+      venueCode: state.venueCode,
+      token: state.token,
+      payload: { userId, displayName, assignedClasses, pin }
+    });
+    if (!data.ok) {
+      showMsg('appMsg', data.message || '修改失敗', true);
+      return;
+    }
+    cancelEditCoach();
+    await loadCoaches();
+    showMsg('appMsg', data.message, false);
+  } catch (err) {
+    showMsg('appMsg', '連線錯誤：' + err.message, true);
+  }
+}
+
 async function createCoachAccount() {
   hideMsg('appMsg');
-  const account = document.getElementById('coachAccInput').value.trim();
+  const account = formatPhoneDisplay(document.getElementById('coachAccInput').value);
   const pin = document.getElementById('coachPinInput').value.trim();
   const displayName = document.getElementById('coachNameInput').value.trim() || account;
   const assignedClasses = document.getElementById('coachClassesInput').value.trim() || 'ALL';
@@ -646,7 +696,7 @@ async function toggleCoachActive(userId, nextState) {
   } catch (err) {}
 }
 
-// ================= 極簡點名板（含現場未建檔新客加入） =================
+// ================= 極簡點名板 =================
 function shiftAttDate(offsetDays) {
   if (offsetDays === 0) {
     document.getElementById('attDateInput').value = getLocalDateStr(0);
@@ -702,7 +752,7 @@ async function loadDaySchedule() {
     }).join('');
 
     document.getElementById('payStudentSelect').innerHTML = stuOptions || '<option value="">尚無學員</option>';
-    document.getElementById('walkinStudentSelect').innerHTML = '<option value="">選擇名冊學員...</option>' + stuOptions;
+    document.getElementById('walkinStudentSelect').innerHTML = '<option value="">選擇學員...</option>' + stuOptions;
 
     if (state.role === 'Admin') renderStudentDirectory();
 
@@ -718,7 +768,7 @@ async function loadDaySchedule() {
 function renderScheduleTabs() {
   const box = document.getElementById('scheduleTabs');
   if (state.schedules.length === 0) {
-    box.innerHTML = `<span class="muted">本日無排課場次</span>`;
+    box.innerHTML = `<span class="muted">本日無排課</span>`;
     return;
   }
 
@@ -786,12 +836,11 @@ async function addWalkinNewGuest() {
   const saveToDir = document.getElementById('wkSaveToDirCheck').checked;
 
   if (!name) {
-    showMsg('appMsg', '請輸入現場新客姓名', true);
+    showMsg('appMsg', '請輸入姓名', true);
     return;
   }
 
   if (saveToDir) {
-    // 同步建檔進 Students 名冊
     try {
       const data = await callApi(state.apiUrl, {
         action: 'quickRegisterWalkin',
@@ -820,7 +869,6 @@ async function addWalkinNewGuest() {
       return;
     }
   } else {
-    // 僅單次體驗不建入名冊
     const tempId = 'GUEST_' + Date.now().toString().slice(-4);
     state.activeRoster.push({
       student_id: tempId,
@@ -838,7 +886,7 @@ async function addWalkinNewGuest() {
   document.getElementById('wkNewName').value = '';
   document.getElementById('wkNewPhone').value = '';
   renderRoster();
-  showMsg('appMsg', `已將「${name}」加入本次點名名單`, false);
+  showMsg('appMsg', `已加入「${name}」`, false);
 }
 
 function setAttendanceStatus(sid, status) {
@@ -864,7 +912,7 @@ function appendQuickNote(sid, tag) {
 function renderRoster() {
   const listEl = document.getElementById('rosterList');
   if (state.activeRoster.length === 0) {
-    listEl.innerHTML = '<div class="student-item muted">無排定學員，可點下方「＋ 現場臨時加人」</div>';
+    listEl.innerHTML = '<div class="student-item muted">無排定學員</div>';
     return;
   }
 
@@ -883,7 +931,7 @@ function renderRoster() {
         <div class="student-head">
           <div class="student-name">
             ${name}
-            ${s.isGuest ? '<span class="guest-badge">未建檔體驗</span>' : ''}
+            ${s.isGuest ? '<span class="guest-badge">體驗</span>' : ''}
             ${s.hasLeaveToday ? '<span class="leave-badge">已請假</span>' : ''}
           </div>
           <div class="head-right">
@@ -1055,8 +1103,4 @@ async function submitLeaveRequest() {
   } finally {
     btn.disabled = false;
   }
-}
-
-function toggleSection(id) {
-  document.getElementById(id).classList.toggle('hidden');
 }
