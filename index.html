@@ -54,7 +54,6 @@
             <span>💰 學員報名與購課入帳</span>
           </div>
 
-          <!-- 第一層：身分與課程方案（4 組預設課程 + 1 自由課，同一列） -->
           <div class="drawer-card">
             <div class="seg-2">
               <button id="modeNewBtn" type="button" class="btn seg-btn active" onclick="setPayMode('new')">＋ 新學員</button>
@@ -81,7 +80,6 @@
             <div id="enrollPlanGrid" class="plan-grid"></div>
           </div>
 
-          <!-- 第二層抽屜：選定課程費用與收款資訊 -->
           <button type="button" class="drawer-trigger" onclick="toggleSection('feeDetailDrawer')">
             <span>💳 選定課程費用與收款資訊</span>
             <span id="feeSummaryBadge" class="drawer-meta">8堂 · $4000 · 現金 ▼</span>
@@ -109,7 +107,6 @@
             </div>
           </div>
 
-          <!-- 第三層抽屜：學員備註與排定上課日 -->
           <button type="button" class="drawer-trigger" onclick="toggleSection('enrollExtraBox')">
             <span>📝 學員備註 · 📅 排定上課日</span>
             <span id="schCountBadge" class="drawer-meta">選填 ▼</span>
@@ -243,10 +240,22 @@
           <div id="coachListBox"></div>
         </div>
 
-        <!-- 1-D. ⚙️ 設定 -->
+        <!-- 1-D. ⚙️ 設定（請假時限 ＋ 預設課程 ＋ 專屬連結 ＋ API 連線） -->
         <div id="adminSysTab" class="tab-panel panel-sys hidden">
           <div class="section-banner banner-sys">
             <span>⚙️ 場館與系統設定</span>
+          </div>
+
+          <div class="box-panel">
+            <div class="panel-head">📅 學員自助請假時限（不扣堂）</div>
+            <select id="leaveCutoffSelect">
+              <option value="12">最晚開課前 12 小時</option>
+              <option value="24">最晚開課前 1 天（24 小時）</option>
+              <option value="48" selected>最晚開課前 2 天（48 小時）</option>
+              <option value="72">最晚開課前 3 天（72 小時）</option>
+              <option value="168">最晚開課前 7 天（168 小時）</option>
+            </select>
+            <button type="button" class="btn btn-ok" onclick="saveVenueSettings()">儲存請假時限</button>
           </div>
 
           <div class="box-panel">

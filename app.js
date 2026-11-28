@@ -21,6 +21,7 @@ let state = {
   stuDirFilter: 'ACTIVE',
   expandedStuId: '',
   selectedSchIdx: 0,
+  leaveCutoffHours: 48,
   coursePlans: [...DEFAULT_COURSE_PLANS],
   draftPlans: [],
   scheduledDates: [],
@@ -61,7 +62,7 @@ window.addEventListener('DOMContentLoaded', function() {
   document.getElementById('schStartDate').value = today;
   document.getElementById('qSchStartDate').value = today;
   document.getElementById('singleAddDate').value = today;
-  document.getElementById('leaveDateInput').value = getLocalDateStr(1);
+  document.getElementById('leaveDateInput').value = getLocalDateStr(2);
 
   renderEnrollPlans(false);
   updateFeeSummaryBadge();
@@ -88,6 +89,14 @@ function formatPhoneDisplay(raw) {
   if (!s) return '';
   if (/^9\d{8}$/.test(s)) s = '0' + s;
   return s;
+}
+
+function formatCutoffLabel(hours) {
+  const h = Number(hours || 48);
+  if (h >= 24 && h % 24 === 0) {
+    return `${h / 24} 天`;
+  }
+  return `${h} 小時`;
 }
 
 function showMsg(elId, text, isError) {
@@ -195,7 +204,7 @@ async function doLogin() {
     if (state.role === 'Admin') {
       document.getElementById('adminView').classList.remove('hidden');
       switchAdminTab('enroll');
-      await Promise.all([loadDaySchedule(), loadCoaches(), loadCoursePlans()]);
+      await Promise.all([loadDaySchedule(), loadCoaches(), loadCoursePlans(), loadVenueSettings()]);
     } else if (state.role === 'Coach') {
       document.getElementById('attendanceView').classList.remove('hidden');
       await loadDaySchedule();
@@ -235,7 +244,57 @@ function switchAdminTab(tab) {
 
   if (tab === 'students') renderStudentDirectory();
   if (tab === 'coach') loadCoaches();
-  if (tab === 'sys') renderSettingsPlanEditor();
+  if (tab === 'sys') {
+    renderSettingsPlanEditor();
+    loadVenueSettings();
+  }
+}
+
+// ================= 場館請假規則設定 =================
+async function loadVenueSettings() {
+  if (state.role !== 'Admin') return;
+  try {
+    const data = await callApi(state.apiUrl, {
+      action: 'getVenueSettings',
+      venueCode: state.venueCode,
+      token: state.token
+    });
+    if (data.ok && data.settings) {
+      state.leaveCutoffHours = Number(data.settings.leaveCutoffHours ?? 48);
+      const sel = document.getElementById('leaveCutoffSelect');
+      if (sel) {
+        const valStr = String(state.leaveCutoffHours);
+        if (!Array.from(sel.options).some(o => o.value === valStr)) {
+          const opt = document.createElement('option');
+          opt.value = valStr;
+          opt.textContent = `最晚開課前 ${formatCutoffLabel(state.leaveCutoffHours)}`;
+          sel.appendChild(opt);
+        }
+        sel.value = valStr;
+      }
+    }
+  } catch (err) {}
+}
+
+async function saveVenueSettings() {
+  hideMsg('appMsg');
+  const cutoffHours = Number(document.getElementById('leaveCutoffSelect').value || 48);
+  try {
+    const data = await callApi(state.apiUrl, {
+      action: 'saveVenueSettings',
+      venueCode: state.venueCode,
+      token: state.token,
+      payload: { leaveCutoffHours: cutoffHours }
+    });
+    if (!data.ok) {
+      showMsg('appMsg', data.message || '儲存失敗', true);
+      return;
+    }
+    state.leaveCutoffHours = cutoffHours;
+    showMsg('appMsg', `已儲存：最晚開課前 ${formatCutoffLabel(cutoffHours)} 請假`, false);
+  } catch (err) {
+    showMsg('appMsg', '連線錯誤：' + err.message, true);
+  }
 }
 
 // ================= 預設課程管理（單堂 / 4堂 / 8堂 / 1VS1 + 自由課 同列） =================
@@ -1306,8 +1365,12 @@ async function loadStudentStatus() {
       return;
     }
 
-    const cutoff = data.cutoffHours ?? 12;
-    document.getElementById('leaveRuleTip').textContent = `最晚開課前 ${cutoff} 小時請假（不扣堂）`;
+    const cutoff = Number(data.cutoffHours ?? 48);
+    state.leaveCutoffHours = cutoff;
+    document.getElementById('leaveRuleTip').textContent = `最晚開課前 ${formatCutoffLabel(cutoff)} 請假（不扣堂）`;
+
+    const leadDays = Math.max(1, Math.ceil(cutoff / 24));
+    document.getElementById('leaveDateInput').value = getLocalDateStr(leadDays);
 
     const stu = data.student;
     const unpaid = Number(stu.unpaid_amount ?? 0);
