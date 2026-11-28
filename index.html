@@ -145,7 +145,7 @@
           <button id="submitPayBtn" class="btn btn-ok" onclick="submitPayment()">確認入帳</button>
         </div>
 
-        <!-- 1-B. 👥 名冊（手風琴折疊 ＋ 修改學員資料 ＋ 補排課） -->
+        <!-- 1-B. 👥 名冊 -->
         <div id="adminStudentsTab" class="tab-panel panel-students hidden">
           <div class="section-banner banner-students">
             <span>👥 全館學員名冊</span>
@@ -162,7 +162,6 @@
           <input id="stuSearchInput" type="text" placeholder="搜尋姓名、手機、班別" oninput="renderStudentDirectory()" />
           <div id="studentDirectoryList"></div>
 
-          <!-- 修改學員資料面板 -->
           <div id="editStudentModal" class="box-panel edit-panel hidden">
             <div class="panel-head" id="editStuTitle">✏️ 修改學員資料</div>
             <input id="editStuId" type="hidden" />
@@ -181,7 +180,6 @@
             </div>
           </div>
 
-          <!-- 補排課面板 -->
           <div id="quickScheduleModal" class="box-panel hidden">
             <div class="panel-head" id="quickSchTitle">補排上課日</div>
             <div class="grid-2">
@@ -210,7 +208,7 @@
           </div>
         </div>
 
-        <!-- 1-C. 教練 -->
+        <!-- 1-C. 🎾 教練 -->
         <div id="adminCoachTab" class="tab-panel panel-coach hidden">
           <div class="section-banner banner-coach">
             <span>🎾 教練團隊管理</span>
@@ -243,6 +241,25 @@
           <div class="panel-head" id="coachListHeader">本館教練清單</div>
           <div id="coachListBox"></div>
         </div>
+
+        <!-- 1-D. ⚙️ 設定 -->
+        <div id="adminSysTab" class="tab-panel panel-sys hidden">
+          <div class="section-banner banner-sys">
+            <span>⚙️ 場館與系統設定</span>
+          </div>
+
+          <div class="share-row">
+            <span>🔗 本館專屬連結</span>
+            <button type="button" class="btn btn-ghost btn-xs" onclick="copyVenueShareLink()">複製連結</button>
+          </div>
+
+          <div class="box-panel">
+            <div class="panel-head">🔌 後端 API 連線</div>
+            <input id="apiUrlInput" type="text" placeholder="https://script.google.com/macros/s/.../exec" />
+            <button type="button" class="btn btn-primary" onclick="saveApiConfig()">儲存設定</button>
+          </div>
+        </div>
+      </div>
 
       <!-- ================= 2. 📋 點名（教練 / 管理員） ================= -->
       <div id="attendanceView" class="tab-panel panel-att hidden">

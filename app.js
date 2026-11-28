@@ -130,8 +130,10 @@ async function doLogin() {
   hideMsg('loginMsg');
   const apiUrl = state.apiUrl || DEFAULT_API_URL;
   const venueCode = document.getElementById('venueCodeInput').value.trim().toUpperCase();
-  const account = formatPhoneDisplay(document.getElementById('accountInput').value);
-  const pin = formatPhoneDisplay(document.getElementById('pinInput').value);
+  const rawAccount = document.getElementById('accountInput').value.trim();
+  const rawPin = document.getElementById('pinInput').value.trim();
+  const account = formatPhoneDisplay(rawAccount) || rawAccount;
+  const pin = formatPhoneDisplay(rawPin) || rawPin;
 
   if (!apiUrl || !venueCode || !account || !pin) {
     showMsg('loginMsg', '請填寫完整登入資訊', true);
@@ -206,7 +208,6 @@ function doLogout() {
   document.getElementById('loginCard').classList.remove('hidden');
 }
 
-// ================= 場館管理員 5 分頁切換 =================
 function switchAdminTab(tab) {
   hideMsg('appMsg');
   ['Enroll', 'Students', 'Att', 'Coach', 'Sys'].forEach(k => {
@@ -320,7 +321,6 @@ function renderStudentDirectory() {
   }).join('');
 }
 
-// ================= 管理者修改學員資料 =================
 function openEditStudent(sid) {
   const stu = state.allStudents.find(s => String(s.student_id) === sid);
   if (!stu) return;
@@ -572,7 +572,6 @@ async function submitPayment() {
     classGroup: document.getElementById('newStuGroup').value.trim(),
     adminNote: document.getElementById('newStuAdminNote').value.trim(),
     createLogin: document.getElementById('createLoginCheck').checked,
-    studentPin: phoneVal, // 密碼同電話
     planName: document.getElementById('payPlanInput').value.trim(),
     addLessons: Number(document.getElementById('payAddLessons').value || 0),
     amountDue: Number(document.getElementById('payAmountDue').value || 0),
@@ -617,7 +616,6 @@ async function submitPayment() {
   }
 }
 
-// ================= 教練清單、新增與修改 =================
 async function loadCoaches() {
   if (state.role !== 'Admin') return;
   const box = document.getElementById('coachListBox');
@@ -634,30 +632,33 @@ async function loadCoaches() {
       return;
     }
     state.coaches = data.coaches || [];
-    document.getElementById('coachListHeader').textContent = `教練清單（${state.coaches.length} 位）`;
+    document.getElementById('coachListHeader').textContent = `本館教練清單（${state.coaches.length} 位）`;
 
     if (state.coaches.length === 0) {
       box.innerHTML = '<div class="student-item muted">尚未建立教練</div>';
       return;
     }
 
-    box.innerHTML = state.coaches.map(c => `
-      <div class="student-item">
-        <div class="student-head" style="margin-bottom:0;">
-          <div>
-            <div class="student-name">${escapeHtml(c.displayName)} <span class="muted">${escapeHtml(formatPhoneDisplay(c.account))}</span></div>
-            <div class="muted">班別：${escapeHtml(c.assignedClasses)}</div>
-          </div>
-          <div class="head-right">
-            <span class="remain-tag ${c.isActive ? '' : 'remain-ended'}">${c.isActive ? '啟用' : '停用'}</span>
-            <button type="button" class="btn-sm" onclick="startEditCoach('${escapeHtml(c.userId)}')">✏️ 修改</button>
-            <button type="button" class="btn-sm" onclick="toggleCoachActive('${escapeHtml(c.userId)}', ${!c.isActive})">
-              ${c.isActive ? '停用' : '啟用'}
-            </button>
+    box.innerHTML = state.coaches.map(c => {
+      const phone = formatPhoneDisplay(c.account);
+      return `
+        <div class="student-item">
+          <div class="student-head" style="margin-bottom:0;">
+            <div>
+              <div class="student-name">${escapeHtml(c.displayName)} <span class="muted">${escapeHtml(phone)}</span></div>
+              <div class="muted">班別：${escapeHtml(c.assignedClasses)}</div>
+            </div>
+            <div class="head-right">
+              <span class="remain-tag ${c.isActive ? '' : 'remain-ended'}">${c.isActive ? '啟用' : '停用'}</span>
+              <button type="button" class="btn-sm" onclick="startEditCoach('${escapeHtml(c.userId)}')">✏️ 修改</button>
+              <button type="button" class="btn-sm" onclick="toggleCoachActive('${escapeHtml(c.userId)}', ${!c.isActive})">
+                ${c.isActive ? '停用' : '啟用'}
+              </button>
+            </div>
           </div>
         </div>
-      </div>
-    `).join('');
+      `;
+    }).join('');
   } catch (err) {
     box.innerHTML = '';
   }
@@ -762,7 +763,6 @@ async function toggleCoachActive(userId, nextState) {
   } catch (err) {}
 }
 
-// ================= 極簡點名板 =================
 function shiftAttDate(offsetDays) {
   if (offsetDays === 0) {
     document.getElementById('attDateInput').value = getLocalDateStr(0);
@@ -1083,7 +1083,6 @@ async function submitAttendance() {
   }
 }
 
-// ================= 學員個人功能 =================
 function switchStudentTab(tab) {
   hideMsg('appMsg');
   document.getElementById('stuTabLeave').classList.toggle('active', tab === 'leave');
